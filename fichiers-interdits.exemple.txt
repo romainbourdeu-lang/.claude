@@ -1,0 +1,8 @@
+# Fichiers qu'aucun outil ne doit envoyer à un service extérieur (Gemini, workers OpenCode gratuits).
+# Copie ce fichier en « fichiers-interdits.txt » (fait par installer.sh) et adapte-le à ton projet.
+# Un motif par ligne : un fichier est refusé si son chemin contient le motif. Lignes « # » ignorées.
+# Les secrets courants (.env, clés SSH, jetons, credentials…) sont toujours refusés, même sans cette liste.
+# Exemples :
+# /AppData/Roaming/MonAppli
+# donnees-clients/
+# ma-base.db

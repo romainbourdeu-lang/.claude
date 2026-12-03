@@ -1,0 +1,51 @@
+{
+  "_doc": "Modèles gratuits d'OpenCode (fournisseur « opencode »). Après modification : python3 -I .claude/opencode-tools/gen_config.py. Rôle : « capable » (raisonnement, code) ou « rapide » (lecture, résumé). L'ordre de chaque liste est l'ordre de la cascade de secours de « ow ». Classement issu de bench.py ; voir bench-resultats.md.",
+  "default": "deepseek",
+  "models": {
+    "deepseek": {
+      "id": "opencode/deepseek-v4.1-flash-free",
+      "role": "capable"
+    },
+    "pickle": {
+      "id": "opencode/big-pickle",
+      "role": "capable"
+    },
+    "mimo": {
+      "id": "opencode/mimo-v2.6-flash-free",
+      "role": "capable"
+    },
+    "nemotron-s": {
+      "id": "opencode/nemotron-3.5-super-vl-free",
+      "role": "capable"
+    },
+    "flint": {
+      "id": "opencode/flint-40b-free",
+      "role": "capable"
+    },
+    "beam": {
+      "id": "opencode/beam-free",
+      "role": "rapide"
+    },
+    "nemotron-l": {
+      "id": "opencode/nemotron-3.5-lightning-free",
+      "role": "rapide"
+    },
+    "hy4": {
+      "id": "opencode/hy4-flash-free",
+      "role": "rapide"
+    },
+    "iceman": {
+      "id": "opencode/iceman-free",
+      "role": "rapide"
+    },
+    "seaglass": {
+      "id": "opencode/seaglass-alpha-free",
+      "role": "rapide"
+    },
+    "tidepool": {
+      "id": "opencode/tidepool-alpha-free",
+      "role": "rapide",
+      "desactive": "28/11 : « Upstream request failed » sur toutes les tâches"
+    }
+  }
+}

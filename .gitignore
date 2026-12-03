@@ -1,0 +1,30 @@
+# Environnement Python recréé par installer.sh
+.venv/
+__pycache__/
+*.pyc
+
+# Réglages personnels de chaque utilisateur
+settings.local.json
+
+# Données d'exécution (propres à chaque projet et à chaque machine)
+pile/travaux/
+pile/verrous/
+pile/compteur
+pile/compteur.lock
+pile/conso.jsonl
+pile/*.log
+pile/pause
+conso/releve.jsonl
+conso/dernier.json
+hooks/*.log
+hooks/reprise-*.json
+gemini-tools/cache/
+opencode-tools/logs/
+
+# Fichiers de Claude Code qui ne doivent pas être partagés
+*.local.*
+.credentials*
+
+# Réglages propres au projet (des exemples suivis : *.exemple.txt)
+fichiers-interdits.txt
+fichiers-proteges.txt

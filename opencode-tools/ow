@@ -1,0 +1,3 @@
+#!/bin/sh
+# Raccourci : .claude/opencode-tools/ow [options] "consigne"  (voir ow.py)
+exec python3 -I "$(dirname "$0")/ow.py" "$@"

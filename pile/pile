@@ -1,0 +1,3 @@
+#!/bin/sh
+# Raccourci : .claude/pile/pile <commande> …  (voir pile.py)
+exec python3 -I "$(dirname "$0")/pile.py" "$@"

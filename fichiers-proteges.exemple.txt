@@ -1,0 +1,9 @@
+# Fichiers que les workers OpenCode en écriture (ow --rw) ne doivent jamais modifier.
+# Copie ce fichier en « fichiers-proteges.txt » (fait par installer.sh), puis relance
+# python3 -I .claude/opencode-tools/gen_config.py.
+# Un motif glob par ligne (syntaxe OpenCode). Toujours protégés, même sans cette liste :
+# .git/*, .claude/*, opencode.json, AGENTS.md, CLAUDE.md, .gitignore, .env*
+# Exemples :
+# package.json
+# package-lock.json
+# docs/etat-du-projet.md
