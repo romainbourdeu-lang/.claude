@@ -47,9 +47,11 @@ Principe : la session principale (Opus) **décide, conçoit et vérifie**. Tout 
 - `--gpu` : un seul travail GPU à la fois. Écriture dans le dépôt sérialisée d'office (`--rw`, implementer, debugger, doc-writer, generaliste, chef-de-chantier, auteur-personnages ; `--ecrit` pour forcer). `--apres p003,p004` : dépendances (si l'une échoue, le travail n'est pas lancé). `--delai S` : 2 h par défaut, 8 h pour `--cmd`.
 - Puis **un seul** `pile attendre [IDs]` avec `run_in_background: true` : réveil à la fin, un rapport de 40 lignes au plus par travail (agent : son rapport final ; `--cmd` : 30 dernières lignes).
 - `pile etat` (avec le coût de chaque travail et le total), `pile rapport ID [--complet]`, `pile annuler ID`. Dossiers : `.claude/pile/travaux/<id>/` ; coûts dans `.claude/pile/conso.jsonl`.
+- `pile pause` / `pile reprendre` ; `pile pause --quota N` : plus rien ne démarre dès que le quota de la semaine atteint N % (relevé de la barre d'état) ; `--quota off` retire le seuil. Ne jamais écrire de script de surveillance à la place.
 - Quota atteint : l'agent passe en état `quota`, attend l'heure de reprise (+ 2 min) et repart dans la même conversation (`--resume`), 6 fois au plus.
 - Un agent lancé par la pile ne peut pas poser de question : la consigne doit être complète (fichiers, critères, ce qu'il faut rendre).
-- Exemple : `pile ajouter --agent chef-de-chantier "Plan docs/superpowers/plans/…md, tâches 1 à 5"` (affiche p012), puis `pile ajouter --cmd --gpu --apres p012 "tests/llm/sim/banc-realisme.sh orion base 20"`, puis `pile attendre` en arrière-plan.
+- Chef de chantier : **4 tâches au plus** par plage. Un banc, un essai réel, des captures longues ou un installateur sont toujours un travail à part, jamais dans la plage d'un chef (sinon il attend des heures dans sa session et dépasse son délai).
+- Exemple : `pile ajouter --agent chef-de-chantier "Plan docs/superpowers/plans/…md, tâches 1 à 4"` (affiche p012), puis `pile ajouter --cmd --gpu --apres p012 "tests/llm/sim/banc-realisme.sh orion base 20"` (p013), puis `pile ajouter --agent chef-de-chantier --apres p013 "… tâches 5 à 8"`, puis `pile attendre` en arrière-plan.
 
 ## Règles
 - **La tête n'exécute pas, ne surveille pas, ne tient pas de registre** : elle pose des travaux (chef-de-chantier, pile), attend une fois, lit des rapports courts, décide.

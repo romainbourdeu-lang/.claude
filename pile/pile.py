@@ -20,7 +20,11 @@ La tête pose des travaux, puis attend UNE fois ; elle ne surveille rien elle-m�
   pile rapport ID [--complet]
   pile annuler ID
   pile pause                 aucun nouveau travail ne démarre ; ceux en cours vont jusqu'au bout
-  pile reprendre             lève la pause : les travaux en attente repartent
+  pile pause --quota N       pause automatique dès que le quota de la semaine atteint N %
+                             (lu dans .claude/conso/releve.jsonl, tenu à jour par la barre
+                             d'état de la session principale) ; « --quota off » retire le seuil
+  pile reprendre             lève la pause : les travaux en attente repartent (et retire le
+                             seuil de quota s'il est déjà atteint)
 
 Données : .claude/pile/travaux/<id>/ (tache.json, etat, sortie.log, rapport.md).
 """
@@ -39,6 +43,8 @@ RACINE = ICI.parents[1]
 TRAVAUX = ICI / "travaux"
 VERROUS = ICI / "verrous"
 PAUSE = ICI / "pause"     # présent = pile en pause
+SEUIL = ICI / "seuil-quota"   # contient N : pause automatique à N % du quota de la semaine
+RELEVE = ICI.parent / "conso" / "releve.jsonl"
 AGENTS = RACINE / ".claude" / "agents"
 ECRIVAINS = {"implementer", "debugger", "doc-writer", "auteur-personnages", "generaliste", "chef-de-chantier"}
 FINAUX = {"fini", "echec", "annule"}
@@ -201,6 +207,7 @@ def executer(tid):
             fcntl.flock(v, fcntl.LOCK_EX)  # attend son tour
             verrous.append(v)
     # Pile en pause : on attend sans démarrer (le travail garde sa place et ses verrous).
+    verifier_seuil()
     if PAUSE.exists():
         ecrire_etat(tid, "en-pause")
         while PAUSE.exists():
@@ -342,6 +349,31 @@ def heure_reprise(texte):
 
 
 # ---------- lecture ----------
+def quota_semaine():
+    """Dernier pourcentage connu du quota de la semaine (barre d'état), ou None."""
+    try:
+        with open(RELEVE, "rb") as f:
+            f.seek(max(0, os.path.getsize(RELEVE) - 4096))
+            derniere = f.read().decode(errors="ignore").strip().splitlines()[-1]
+        return float(json.loads(derniere)["h7"])
+    except (OSError, ValueError, KeyError, IndexError):
+        return None
+
+
+def seuil():
+    try:
+        return float(SEUIL.read_text().strip())
+    except (OSError, ValueError):
+        return None
+
+
+def verifier_seuil():
+    """Met la pile en pause si le quota de la semaine a atteint le seuil."""
+    s, q = seuil(), quota_semaine()
+    if s is not None and q is not None and q >= s and not PAUSE.exists():
+        PAUSE.write_text(time.strftime("%d/%m %H:%M") + f" (quota de la semaine à {q:.0f} %, seuil {s:.0f} %)\n")
+
+
 def recents(n=30):
     if not TRAVAUX.exists():
         return []
@@ -370,6 +402,10 @@ def afficher_etat():
     ids = recents()
     if PAUSE.exists():
         print(f"[pile] EN PAUSE depuis {PAUSE.read_text().strip()} : « pile reprendre » pour repartir.")
+    if seuil() is not None:
+        q = quota_semaine()
+        print(f"[pile] seuil : pause à {seuil():.0f} % du quota de la semaine (actuel : "
+              + (f"{q:.0f} %" if q is not None else "inconnu") + ").")
     if not ids:
         print("[pile] vide."); return
     print("\n".join(ligne(x) for x in ids))
@@ -424,12 +460,31 @@ def main():
     elif c == "etat": afficher_etat()
     elif c == "rapport": print(rapport_court(r[0], "--complet" in r))
     elif c == "annuler": annuler(r[0])
+    elif c == "pause" and r[:1] == ["--quota"]:
+        if len(r) < 2:
+            print("Usage : pile pause --quota N   (ou --quota off)"); return
+        if r[1] == "off":
+            SEUIL.unlink(missing_ok=True)
+            print("[pile] seuil de quota retiré."); return
+        try:
+            n = float(r[1].rstrip("%"))
+        except ValueError:
+            print("Usage : pile pause --quota N   (N en %, ou off)"); return
+        SEUIL.write_text(f"{n:g}\n")
+        q = quota_semaine()
+        print(f"[pile] seuil posé : plus rien ne démarre quand le quota de la semaine atteint {n:g} % "
+              f"(actuel : {f'{q:.0f} %' if q is not None else 'inconnu'}). Les travaux en cours vont jusqu'au bout.")
     elif c == "pause":
         PAUSE.write_text(time.strftime("%d/%m %H:%M") + "\n")
         print("[pile] en pause : les travaux en cours vont jusqu'au bout, les autres attendent « pile reprendre ».")
     elif c == "reprendre":
         PAUSE.unlink(missing_ok=True)
-        print("[pile] reprise : les travaux en attente repartent.")
+        s, q = seuil(), quota_semaine()
+        if s is not None and q is not None and q >= s:
+            SEUIL.unlink(missing_ok=True)
+            print(f"[pile] reprise ; le seuil de {s:g} % était déjà atteint ({q:.0f} %) : il est retiré.")
+        else:
+            print("[pile] reprise : les travaux en attente repartent.")
     else: print(__doc__)
 
 

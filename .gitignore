@@ -14,6 +14,7 @@ pile/compteur.lock
 pile/conso.jsonl
 pile/*.log
 pile/pause
+pile/seuil-quota
 conso/releve.jsonl
 conso/dernier.json
 hooks/*.log
@@ -28,3 +29,4 @@ opencode-tools/logs/
 # Réglages propres au projet (des exemples suivis : *.exemple.txt)
 fichiers-interdits.txt
 fichiers-proteges.txt
+acces-bloques.txt

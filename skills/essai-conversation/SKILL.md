@@ -35,6 +35,8 @@ npx vite-node tests/llm/sim/recalc.ts <dossier>                # recalculer metr
 - Ne **jamais** lire une transcription entière dans la session principale.
 - Agent **`juge-conversation`** : note selon `.claude/skills/essai-conversation/grille.md` et rend notes + pires extraits.
 - Comparer deux variantes : même scénario, même graine, **au moins 2 essais par variante** (forte variance), juge appelé sur les deux en une fois.
+- **Comparer deux versions** (avant/après) : le juge note l'ancienne et la nouvelle transcription **en A/B dans le même appel** (méthode fixe de l'agent). Ne jamais mettre côte à côte des notes de deux jours différents : la variation du modèle qui note dépasse souvent l'écart réel. Les transcriptions du banc d'une version servent de référence à la suivante : les garder dans `tests/llm/out/` (ou les nommer dans `docs/benchmarks/`).
+- La consigne donnée au juge dit **quoi** noter (fichiers, A/B ou note seule), jamais **comment** : la méthode est fixée dans l'agent.
 - Itérer sur Rocinante (rapide), confirmer sur **Orion** (modèle mis en avant depuis la v4.0) et sur **Cydonia IQ3_M** (en option).
 
 ## Banc de réalisme

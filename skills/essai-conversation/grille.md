@@ -1,5 +1,7 @@
 # Grille de notation d'une conversation (Conv'IA)
 
+Version de la grille : **v1**. Toute modification de ce fichier en change la version (v2, v3…) : des notes obtenues avec deux versions différentes ne se comparent pas.
+
 **On ne juge que les répliques des personnages.** Les messages de l'utilisateur ne sont pas notés : ses consignes entre `[ ]`, `( )` ou `{ }` sont des délimiteurs de l'appli (consigne au narrateur, pensée, action), pas des erreurs. Si les fiches des personnages sont fournies, s'en servir pour « Voix distinctes » et « Cohérence ».
 
 Chaque critère est noté de 1 (très mauvais) à 5 (excellent), avec **une phrase de justification et une citation courte** (nom du fichier, numéro de tour ou de ligne si possible).

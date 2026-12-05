@@ -22,8 +22,8 @@
 ## Routage et économie de tokens
 La session principale (Opus) conçoit, décide et vérifie. Le reste part vers l'outil le moins cher qui sait le faire. Détail : skill **`routage`** (à charger avant de lancer des agents).
 
-- **Exécuter un plan validé** : confier une plage de tâches (3 à 6) à l'agent **`chef-de-chantier`** (Sonnet). Il gère implementer, reviewer, corrections, journal, commits, puis rend 20 lignes. La tête ne lance pas elle-même implementer et reviewer tâche par tâche.
-- **Travaux longs ou en parallèle** : la **pile**, `.claude/pile/pile ajouter (--agent NOM | --ow [--rw] | --cmd) [--gpu] [--apres ID] [--nom …] "consigne"`, puis **un seul** `.claude/pile/pile attendre` lancé en arrière-plan. `pile etat`, `pile rapport ID`, `pile annuler ID`, `pile pause`, `pile reprendre`.
+- **Exécuter un plan validé** : confier une plage de tâches (**4 au plus**) à l'agent **`chef-de-chantier`** (Sonnet). Il fait tout faire par `implementer` ou `ow`, jamais lui-même. Un banc, un essai réel ou un build long ne vont jamais dans une plage du chef : travail à part dans la pile (`--cmd [--gpu]`), puis la plage suivante `--apres`. Il gère implementer, reviewer, corrections, journal, commits, puis rend 20 lignes. La tête ne lance pas elle-même implementer et reviewer tâche par tâche.
+- **Travaux longs ou en parallèle** : la **pile**, `.claude/pile/pile ajouter (--agent NOM | --ow [--rw] | --cmd) [--gpu] [--apres ID] [--nom …] "consigne"`, puis **un seul** `.claude/pile/pile attendre` lancé en arrière-plan. `pile etat`, `pile rapport ID`, `pile annuler ID`, `pile pause`, `pile pause --quota N` (pause automatique à N % du quota de la semaine), `pile reprendre`.
 - **Jamais de surveillance** dans la session principale : pas de `sleep`, `tail` ou `status` répétés.
 - **1 commande à sortie courte** : la faire soi-même. Un agent coûte ~15k tokens de démarrage.
 - **Recherche web** : `.claude/.venv/bin/python .claude/gemini-tools/web_research.py "<mots-clés anglais>"` (skill `gemini-research`), ou l'agent `web-researcher`.

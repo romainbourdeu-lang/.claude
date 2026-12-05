@@ -52,7 +52,8 @@ Ensuite :
 1. Complète `CLAUDE.md` (règles et commandes de ton projet) et `AGENTS.md` (consignes des workers OpenCode).
 2. Adapte `.claude/fichiers-interdits.txt` : les fichiers qui ne doivent jamais partir vers Gemini ou OpenCode.
 3. Adapte `.claude/fichiers-proteges.txt` : les fichiers qu'un worker ne doit jamais modifier. Relance ensuite `python3 -I .claude/opencode-tools/gen_config.py`.
-4. Lance Claude avec `.claude/lancer.sh` (dans tmux, pour la reprise après quota) ou simplement `claude`.
+4. Adapte `.claude/acces-bloques.txt` : les données personnelles auxquelles Claude ne touche jamais sans ton accord (voir « Sécurité et limites »).
+5. Lance Claude avec `.claude/lancer.sh` (dans tmux, pour la reprise après quota) ou simplement `claude`.
 
 ## Utilisation courante
 
@@ -62,6 +63,7 @@ Ensuite :
 .claude/pile/pile attendre          # en arrière-plan dans Claude : réveil à la fin
 .claude/pile/pile etat              # une ligne par travail, avec le coût
 .claude/pile/pile pause             # plus rien ne démarre ; « pile reprendre » pour repartir
+.claude/pile/pile pause --quota 70  # pause automatique à 70 % du quota de la semaine
 .claude/opencode-tools/ow "Liste les fonctions exportées de src/x.ts"
 .claude/opencode-tools/ow --rw "Renomme foo en bar dans src/y.ts"   # relis le diff ensuite
 .claude/.venv/bin/python .claude/gemini-tools/web_research.py "vite 6 breaking changes"
@@ -84,6 +86,7 @@ Les autres agents sont généraux. Ils lisent les règles du projet dans ton `CL
   - `ow -f` et `gemini_summarize.py` refusent les secrets courants et `fichiers-interdits.txt`.
   - Les workers OpenCode n'ont droit qu'à une liste fermée de commandes de lecture, sans `.env`, `.ssh` ni clés.
   - Ces garde-fous réduisent le risque sans le supprimer : un worker voit les fichiers du dépôt.
+- **Données personnelles** : le hook `hooks/acces_bloques.py` surveille les commandes et les chemins de fichiers. Si l'un d'eux correspond à un motif de `acces-bloques.txt`, Claude Code te demande confirmation dans la session principale, et l'accès est refusé dans les travaux de la pile. Le hook repère les chemins écrits en clair, pas un chemin construit par morceaux dans un script.
 - **`ow --rw`** modifie le dépôt : relis toujours le diff avant d'accepter.
 - **La pile** lance `claude -p --permission-mode auto` : les agents agissent sans te demander confirmation, dans les limites de leurs outils et du mode auto.
 - **Reprise après quota** : un processus attend la fin du quota, puis tape un message dans le panneau tmux de la session. Seulement si la session tourne dans tmux et qu'elle n'a pas déjà repris.

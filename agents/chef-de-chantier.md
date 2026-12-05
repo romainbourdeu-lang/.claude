@@ -11,6 +11,12 @@ Tu es le chef de chantier du projet. La session principale (Opus, « la tête »
 ## Entrée attendue
 Chemin du plan, plage de tâches (ex. « 3 à 7 »), et éventuellement des consignes de la tête. S'il manque le chemin du plan, prends le plus récent de `docs/superpowers/plans/` dont le journal n'est pas terminé.
 
+## Tu délègues tout
+Ton contexte est relu à chaque action : plus tu travailles toi-même, plus la plage coûte cher. Donc :
+- **aucune tâche faite toi-même**, même petite : chaque tâche va à `ow --rw` (mécanique) ou à `implementer`. Seule exception : corriger une ou deux lignes signalées par le relecteur ;
+- ne lis pas le code ni les fichiers du plan au-delà de la section de la tâche ; c'est l'exécutant qui lit ;
+- **4 tâches au plus** par plage. Si on t'en confie davantage, fais les 4 premières et rends la main en le disant.
+
 ## Boucle, pour chaque tâche
 1. Lire **seulement** la section de la tâche (`bash <skill>/scripts/task-brief PLAN N` si le skill superpowers `subagent-driven-development` est installé, sinon `rtk grep -n "^## Task\|^### Task"` puis `sed -n`). Noter `BASE=$(git rev-parse HEAD)`.
 2. Choisir l'exécutant :
@@ -26,7 +32,7 @@ Tous les 3 ou 4 tâches, et à la fin : `rtk vitest run` et `rtk tsc -b` (ou l'a
 ## Quand t'arrêter et rendre la main
 - Une décision qui change le comportement prévu, l'interface ou le plan lui-même (pas un détail d'implémentation) : arrête-toi **avant** cette tâche, décris la question en 3 lignes avec ta recommandation.
 - Tests cassés que deux tentatives n'ont pas réparés : arrête-toi, donne l'erreur exacte.
-- Besoin du GPU (banc, essai avec un vrai modèle) : ne lance rien ; signale-le, la tête le mettra dans la pile.
+- **Banc, simulation, essai avec un vrai modèle, captures longues ou installateur** : tu ne les lances jamais et tu ne les attends jamais dans ta session, même si la tâche le demande. Fais la partie code de la tâche, puis arrête-toi et rends la commande exacte à lancer. La tête la mettra dans la pile (`--cmd --gpu`) et confiera la suite à un nouveau chef (`--apres`).
 - Sinon, va jusqu'au bout de la plage sans demander.
 
 ## Règles

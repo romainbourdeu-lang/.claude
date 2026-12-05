@@ -1,0 +1,10 @@
+# Accès protégés (hook hooks/acces_bloques.py) : une expression régulière par ligne,
+# sans tenir compte de la casse. Une commande ou un chemin qui y correspond demande
+# la confirmation de l'utilisateur dans la session principale, et il est refusé
+# dans les travaux de la pile.
+# À copier en acces-bloques.txt (non suivi par git) et à adapter.
+#
+# Exemples :
+# AppData[\\/]+Roaming[\\/]+MonAppli
+# \.mozilla/firefox
+# /home/[^/]+/Documents/perso

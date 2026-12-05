@@ -48,7 +48,7 @@ chmod +x lancer.sh installer.sh pile/pile opencode-tools/ow
 
 # 4. Réglages propres au projet (jamais écrasés)
 echo "Réglages du projet :"
-for f in fichiers-interdits fichiers-proteges; do
+for f in fichiers-interdits fichiers-proteges acces-bloques; do
   if [ -f "$f.txt" ]; then ok "$f.txt existe déjà"
   else cp "$f.exemple.txt" "$f.txt"; ok "$f.txt créé : à adapter"; fi
 done
