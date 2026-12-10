@@ -21,7 +21,7 @@ Né du projet Conv'IA (appli de conversation avec des personnages joués par un 
 | `opencode-tools/` | `ow` : confie une tâche à un worker OpenCode gratuit, avec une cascade de modèles. `gen_config.py` génère `opencode.json` avec des permissions strictes. |
 | `gemini-tools/` | Recherche web sourcée et résumé de gros fichiers, avec une clé API Gemini. |
 | `conso/` | Barre d'état (quota 5 h et semaine, contexte, pile) et bilan de consommation par version. |
-| `hooks/` | Reprise automatique de la session quand le quota revient (sessions lancées dans tmux). |
+| `hooks/` | Reprise automatique de la session quand le quota revient (sessions lancées dans tmux) ; protection des données personnelles (`acces_bloques.py`). |
 | `audit/` | Audit d'une session : qui a consommé quoi. |
 | `modeles/` | Modèles de `CLAUDE.md` et `AGENTS.md` pour un nouveau projet. |
 
@@ -86,7 +86,7 @@ Les autres agents sont généraux. Ils lisent les règles du projet dans ton `CL
   - `ow -f` et `gemini_summarize.py` refusent les secrets courants et `fichiers-interdits.txt`.
   - Les workers OpenCode n'ont droit qu'à une liste fermée de commandes de lecture, sans `.env`, `.ssh` ni clés.
   - Ces garde-fous réduisent le risque sans le supprimer : un worker voit les fichiers du dépôt.
-- **Données personnelles** : le hook `hooks/acces_bloques.py` surveille les commandes et les chemins de fichiers. Si l'un d'eux correspond à un motif de `acces-bloques.txt`, Claude Code te demande confirmation dans la session principale, et l'accès est refusé dans les travaux de la pile. Le hook repère les chemins écrits en clair, pas un chemin construit par morceaux dans un script.
+- **Données personnelles** : le hook `hooks/acces_bloques.py` surveille les commandes et les chemins de fichiers. Si l'un d'eux correspond à un motif de `acces-bloques.txt`, Claude Code te demande confirmation dans la session principale, et l'accès est refusé dans les travaux de la pile. Le hook repère les chemins écrits en clair, pas un chemin construit par morceaux dans un script. Une mention entre guillemets précédée de près par une négation (« jamais lire … ») est prise pour un interdit rappelé dans une consigne, et ignorée. Dans les consignes, mieux vaut désigner ces données sans écrire leur chemin.
 - **`ow --rw`** modifie le dépôt : relis toujours le diff avant d'accepter.
 - **La pile** lance `claude -p --permission-mode auto` : les agents agissent sans te demander confirmation, dans les limites de leurs outils et du mode auto.
 - **Reprise après quota** : un processus attend la fin du quota, puis tape un message dans le panneau tmux de la session. Seulement si la session tourne dans tmux et qu'elle n'a pas déjà repris.

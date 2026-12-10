@@ -50,6 +50,7 @@ Principe : la session principale (Opus) **décide, conçoit et vérifie**. Tout 
 - `pile pause` / `pile reprendre` ; `pile pause --quota N` : plus rien ne démarre dès que le quota de la semaine atteint N % (relevé de la barre d'état) ; `--quota off` retire le seuil. Ne jamais écrire de script de surveillance à la place.
 - Quota atteint : l'agent passe en état `quota`, attend l'heure de reprise (+ 2 min) et repart dans la même conversation (`--resume`), 6 fois au plus.
 - Un agent lancé par la pile ne peut pas poser de question : la consigne doit être complète (fichiers, critères, ce qu'il faut rendre).
+- Dans une consigne, désigner les données protégées (`acces-bloques.txt`) sans écrire leur chemin, par exemple « la base de l'utilisateur (voir CLAUDE.md) » : un chemin écrit en clair fait demander une confirmation.
 - Chef de chantier : **4 tâches au plus** par plage. Un banc, un essai réel, des captures longues ou un installateur sont toujours un travail à part, jamais dans la plage d'un chef (sinon il attend des heures dans sa session et dépasse son délai).
 - Exemple : `pile ajouter --agent chef-de-chantier "Plan docs/superpowers/plans/…md, tâches 1 à 4"` (affiche p012), puis `pile ajouter --cmd --gpu --apres p012 "tests/llm/sim/banc-realisme.sh orion base 20"` (p013), puis `pile ajouter --agent chef-de-chantier --apres p013 "… tâches 5 à 8"`, puis `pile attendre` en arrière-plan.
 

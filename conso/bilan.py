@@ -7,7 +7,7 @@
 --version vX.Y : du premier au dernier commit dont le message contient « (vX.Y) ».
 Compte chaque réponse du modèle (sans doublon) de toutes les transcriptions du projet,
 dans la période, et la range en :
-  tête            sessions principales ouvertes par l'utilisateur
+  tête            sessions ouvertes par l'utilisateur, une ligne par session (titre)
   agents de tête  leurs sous-agents (par type)
   pile            sessions lancées par la pile (claude -p) et leurs sous-agents
 Coût en dollars « équivalent API » (tarifs publics), pour comparer les postes entre eux ;
@@ -76,6 +76,27 @@ def periode_version(v):
     return dates[0], dates[-1]
 
 
+def titre_session(f):
+    """Titre donné à la session (/rename, sinon titre automatique) et début de son identifiant."""
+    titre = None
+    try:
+        with open(f, errors="replace") as fh:
+            for l in fh:
+                if '"custom-title"' in l or ('"ai-title"' in l and titre is None):
+                    try:
+                        e = json.loads(l)
+                    except ValueError:
+                        continue
+                    if e.get("type") == "custom-title":
+                        titre = "=" + (e.get("customTitle") or "")
+                    elif e.get("type") == "ai-title" and not (titre or "").startswith("="):
+                        titre = e.get("aiTitle")
+    except OSError:
+        pass
+    titre = (titre or "sans titre").lstrip("=")[:30]
+    return f"{titre} · {f.stem[:8]}"
+
+
 def compter(debut, fin):
     pile = sessions_pile()
     postes = defaultdict(lambda: Counter())  # (catégorie, détail, modèle) → tokens
@@ -115,7 +136,7 @@ def compter(debut, fin):
         if datetime.fromtimestamp(f.stat().st_mtime) < debut:
             continue
         sid = f.stem
-        cat, det = ("pile", pile[sid]) if sid in pile else ("tête", "session principale")
+        cat, det = ("pile", pile[sid]) if sid in pile else ("tête", titre_session(f))
         lire(f, cat, det)
         sous = DOSSIER / sid / "subagents"
         for sf in sous.glob("*.jsonl") if sous.is_dir() else []:
@@ -194,7 +215,7 @@ def bilan(titre, debut, fin):
     print("Plus gros postes :")
     lignes = sorted(((cout(m, u), cat, det, m, u) for (cat, det, m), u in postes.items()), key=lambda x: -x[0])
     for c, cat, det, m, u in lignes[:8]:
-        print(f"  {c:7.2f} $ ({100 * c / total:3.0f} %)  {cat:14} {det:32} {m:20} {u['appels']:5} appels · "
+        print(f"  {c:7.2f} $ ({100 * c / total:3.0f} %)  {cat:14} {det:42} {m:18} {u['appels']:5} appels · "
               f"relu {u['cr'] / 1e6:.1f}M · sortie {u['out'] / 1e3:.0f}k")
     print()
 

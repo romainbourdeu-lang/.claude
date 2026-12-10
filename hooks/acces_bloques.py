@@ -9,6 +9,11 @@ NotebookEdit, correspond à l'un d'eux :
     l'utilisateur, qui seul peut accepter ;
   - dans un travail de la pile (variable PILE_TRAVAIL) : l'accès est refusé.
 Sans fichier de motifs, rien n'est bloqué.
+
+Une mention entre guillemets précédée de près par une négation (« jamais lire
+… », « interdit : … », « ni … ») est une consigne, pas un accès : elle est
+ignorée. Cela évite une fenêtre à chaque consigne de la pile qui rappelle
+l'interdit.
 """
 import json
 import os
@@ -35,6 +40,39 @@ def motifs():
     return res
 
 
+NEGATION = re.compile(r"\b(jamais|interdit\w*|ni|ne\s+\w+\s+pas|aucun\w*|never|do not|don't)\b",
+                      re.IGNORECASE)
+FENETRE = 60  # caractères regardés avant la mention
+
+
+def entre_guillemets(texte, pos):
+    """Vrai si la position est à l'intérieur d'une chaîne '…' ou "…" du shell."""
+    q = None
+    i = 0
+    while i < pos:
+        c = texte[i]
+        if q is None:
+            if c == "\\":
+                i += 1
+            elif c in "'\"":
+                q = c
+        elif c == q:
+            q = None
+        elif c == "\\" and q == '"':
+            i += 1
+        i += 1
+    return q is not None
+
+
+def acces(regle, texte):
+    """Vrai si une mention du motif ressemble à un accès (et pas à un interdit rappelé)."""
+    for m in regle.finditer(texte):
+        avant = texte[max(0, m.start() - FENETRE):m.start()]
+        if not (entre_guillemets(texte, m.start()) and NEGATION.search(avant)):
+            return True
+    return False
+
+
 def textes(outil, entree):
     """Ce qui désigne un fichier ou une commande (pas le contenu écrit ni la description)."""
     cles = ["command", "file_path", "path", "notebook_path"]
@@ -54,7 +92,7 @@ def main():
     outil = e.get("tool_name", "")
     for t in textes(outil, e.get("tool_input") or {}):
         for m in regles:
-            if m.search(t):
+            if acces(m, t):
                 pile = os.environ.get("PILE_TRAVAIL") or os.environ.get("CONVIA_PILE")
                 raison = (f"Accès protégé (motif « {m.pattern} » de .claude/acces-bloques.txt) : "
                           "données personnelles de l'utilisateur. ")
