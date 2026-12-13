@@ -7,6 +7,8 @@ Usage : python3 -I outils/verifier_latex.py resumes/NN-theme/NN-theme.tex [...]
           [--glossaire CHEMIN]   glossaire partagé (défaut : <dossier du .tex>/../commun/glossaire.tex)
           [--apercu DOSSIER]     rend aussi les pages en PNG (pdftoppm -r 50) pour verif-visuel
           [--sans-compiler]      analyse le .log existant sans relancer latexmk
+          [--outdir DOSSIER]     fichiers de compilation ailleurs ; par défaut <racine>/build/<nom>/
+                                 si le Makefile de la racine compile avec -outdir, sinon à côté du .tex
 
 Rend au plus une quinzaine de lignes par document ; code de retour 0 si tout est propre.
 """
@@ -38,20 +40,31 @@ def cles_utilisees(tex):
     return set(re.findall(motif, texte))
 
 
+def outdir_auto(dossier, base):
+    """<racine>/build/<nom> si le Makefile de la racine (deux niveaux au-dessus) utilise -outdir."""
+    racine = os.path.dirname(os.path.dirname(dossier))
+    mk = os.path.join(racine, "Makefile")
+    if os.path.exists(mk) and "-outdir" in open(mk, encoding="utf-8", errors="replace").read():
+        return os.path.join(racine, "build", base)
+    return dossier
+
+
 def analyser(tex, args):
     dossier, nom = os.path.split(os.path.abspath(tex))
     base = os.path.splitext(nom)[0]
     rc = args.rc or os.path.join(dossier, "..", "commun", "latexmkrc")
     lignes, ok = [], True
+    sortie = args.outdir or outdir_auto(dossier, base)
 
     if not args.sans_compiler:
-        cmd = ["latexmk", "-silent"] + (["-r", rc] if os.path.exists(rc) else []) + [nom]
+        cmd = ["latexmk", "-silent"] + (["-r", rc] if os.path.exists(rc) else []) \
+            + ([f"-outdir={sortie}"] if sortie != dossier else []) + [nom]
         r = subprocess.run(cmd, cwd=dossier, capture_output=True, text=True)
         if r.returncode != 0:
             ok = False
             lignes.append(f"  ÉCHEC de la compilation (latexmk rend {r.returncode})")
 
-    log = os.path.join(dossier, base + ".log")
+    log = os.path.join(sortie, base + ".log")
     if not os.path.exists(log):
         return False, [f"{tex} : pas de {base}.log"]
     texte = open(log, encoding="latin-1").read()
@@ -101,11 +114,12 @@ def analyser(tex, args):
     if autres:
         lignes.append(f"  autres avertissements ({len(autres)}), ex. : {autres[0][:90]}")
 
-    m = re.search(r"Output written on .*?\((\d+) pages?", texte)
+    # Le chemin (long avec -outdir) peut couper la ligne à 79 caractères : on recolle.
+    m = re.search(r"Output written on .*?\((\d+) pages?", texte.replace("\n", ""), re.S)
     pages = m.group(1) if m else "?"
     if args.apercu and ok is not None:
         os.makedirs(args.apercu, exist_ok=True)
-        pdf = os.path.join(dossier, base + ".pdf")
+        pdf = os.path.join(sortie, base + ".pdf")
         if os.path.exists(pdf):
             subprocess.run(["pdftoppm", "-r", "50", "-png", pdf, os.path.join(args.apercu, base)])
             lignes.append(f"  aperçus PNG : {args.apercu}/{base}-*.png")
@@ -121,6 +135,7 @@ def main():
     p.add_argument("--glossaire")
     p.add_argument("--apercu")
     p.add_argument("--sans-compiler", action="store_true")
+    p.add_argument("--outdir")
     args = p.parse_args()
     tout_ok = True
     for tex in args.tex:

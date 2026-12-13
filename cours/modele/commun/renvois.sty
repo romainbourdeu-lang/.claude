@@ -1,8 +1,9 @@
 %% renvois.sty — liens vers un document de référence compilé à part (xr-hyper).
 %% À ADAPTER : chemin du document cible (sans extension), puis compiler ce document en premier
-%% (le Makefile le fait si DETAILLE est renseigné). Usage : \voir{label}, \voirfin{label}.
+%% (le Makefile le fait si DETAILLE est renseigné ; son .aux est lu dans build/).
+%% Usage : \voir{label}, \voirfin{label}.
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{renvois}[2026/12/13 Renvois vers le document de reference]
-\externaldocument[D-]{../10-reference-detaillee/10-reference-detaillee}[10-reference-detaillee.pdf]
+\externaldocument[D-]{../../build/10-reference-detaillee/10-reference-detaillee}[10-reference-detaillee.pdf]
 \newcommand*{\voir}[1]{{\footnotesize\color{coursgris}$\rightarrow$~document détaillé~§\ref{D-#1}, p.~\pageref{D-#1}}}
 \newcommand*{\voirfin}[1]{\par\hfill\voir{#1}\par}

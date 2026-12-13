@@ -69,8 +69,10 @@ python3 -I outils/verifier_latex.py resumes/NN-theme/NN-theme.tex --apercu /tmp/
 ```
 Il rend `OK` ou `À CORRIGER` avec : erreurs (fichier:ligne), références indéfinies, labels en double,
 débordements > 5 pt, clés de glossaire inconnues, nombre de pages. Code de retour 0 exigé.
-Un document qui lit le `.aux` d'un autre (xr-hyper) se compile **après** lui (le Makefile le sait).
-Livraison : `make` (tous les PDF dans `pdf/`, sans fichiers de build) ; `make verifier`.
+Les fichiers de compilation vont dans `build/NN-theme/` (le script le détecte d'après le Makefile),
+jamais à côté du `.tex`. Un document qui lit le `.aux` d'un autre (xr-hyper) se compile **après**
+lui (le Makefile le sait). Livraison : `make all` (PDF à plat dans `pdf/`) ; `make NN-theme` ;
+`make verifier` ; `make clean`.
 
 ## Rapport final d'un rédacteur (20 lignes au plus)
 Fichier écrit et nombre de pages ; plan (une ligne) ; entrées de glossaire ajoutées ; sortie de

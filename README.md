@@ -92,7 +92,7 @@ git clone -b cours-latex https://github.com/romainbourdeu-lang/.claude.git .clau
 | agent `verif-latex` (Haiku) | compile et corrige le mécanique (clés, références, débordements) |
 | `cours/outils/verifier_latex.py` | compile et ne rend que ce qui est à corriger ; `--apercu` rend les pages en PNG |
 | `cours/outils/` | `transcrire.py` (faster-whisper, GPU sinon CPU), `nettoyer_diapos.py`, `telecharger_pod.sh`, `site_vers_markdown.py`, `verifier_gls.py` |
-| `cours/modele/` | `commun/cours.sty` (encadrés, glossaire, listings, page de titre), `renvois.sty`, `latexmkrc`, `Makefile` (`make` → `pdf/`, `make verifier`), résumé d'exemple, modèle de `consigne-resume.md` |
+| `cours/modele/` | `commun/cours.sty` (encadrés, glossaire, listings, page de titre), `renvois.sty`, `latexmkrc`, `Makefile` (`make all` → `pdf/`, build dans `build/`, `make NN-theme`, `make verifier`, `make clean`), résumé d'exemple, modèle de `consigne-resume.md` |
 
 À adapter par cours : `\coursnom` et `\coursorigine` dans `cours.sty`, les blocs « PROPRE AU
 COURS », `outils/consigne-resume.md`, `outils/vocabulaire.txt` (aide Whisper).

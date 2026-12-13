@@ -20,12 +20,12 @@ personnelle de l'utilisateur>.
 ## Arborescence
 `sources/` originaux · `travail/` texte extrait (`diapos/*.txt` marqués `--- p.N ---`, `poly/`) ·
 `transcriptions/` (`[mm:ss]`) · `resumes/NN-theme/NN-theme.tex` · `resumes/commun/` ·
-`outils/` scripts et consignes · `pdf/` livrables (rempli par `make`).
+`outils/` scripts et consignes · `pdf/` livrables (rempli par `make all`) · `build/` fichiers de compilation (`make clean`).
 
 ## Commandes
 | But | Commande |
 |---|---|
-| Tous les PDF dans `pdf/` | `make` |
+| Tous les PDF dans `pdf/` (build dans `build/`) | `make all` ; un seul : `make NN-theme` |
 | Vérifier tous les documents | `make verifier` |
 | Vérifier un document (+ aperçus PNG) | `python3 -I outils/verifier_latex.py resumes/NN-x/NN-x.tex [--apercu /tmp/apercu-NN]` |
 | Nettoyer les fichiers de build | `make clean` |
