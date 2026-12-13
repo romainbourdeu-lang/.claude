@@ -1,0 +1,6 @@
+# Environnement outils/.venv des projets de cours (installer-cours.sh)
+faster-whisper
+nvidia-cublas-cu12
+nvidia-cudnn-cu12
+markdownify
+beautifulsoup4

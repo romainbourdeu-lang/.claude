@@ -36,15 +36,30 @@ Principe : la session principale (Opus) **décide, conçoit et vérifie**. Tout 
 | Esquisse de plan | agent `planificateur` | Sonnet medium |
 | Relecture finale d'une version | agent `architect-reviewer` | Sonnet high |
 | Tâche à étapes sans agent dédié | agent `generaliste` | Sonnet medium |
-| Démarrer/arrêter un modèle de test | `scripts/llm.sh` (skill `llm-local`) en direct | — |
-| Noter une transcription, comparer A/B | agent `juge-conversation` (skill `essai-conversation`) | Haiku low + Gemini |
-| Relire des captures ou images | agent `verif-visuel` | Haiku low |
-| Rédiger des fiches de personnages | agent `auteur-personnages` (skill `personnage`) | Sonnet medium |
+| Relire des captures, images ou pages de PDF rendues | agent `verif-visuel` | Haiku low |
 | Conception, spec, arbitrage, décision | session principale | Opus |
+
+### Projets de résumés de cours (skills `ingestion-cours`, `resume-latex`)
+| Tâche | Où | Modèle |
+|---|---|---|
+| Inventaire des supports, découpage en thèmes, questions à l'utilisateur | session principale | Opus |
+| Télécharger vidéos, transcrire (Whisper) | pile `--cmd` (`--gpu` pour la transcription) | — |
+| Extraire le texte des PDF | `outils/nettoyer_diapos.py`, `pdftotext` en direct (sortie redirigée vers `travail/`) | — |
+| Écrire un résumé de thème ou la synthèse | agent `redacteur-resume` dans la pile, un travail par thème | Sonnet medium |
+| Vérifier le fond d'un résumé par rapport aux sources | agent `relecteur-fond` (`--apres` le rédacteur ; lecture seule, parallèle) | Sonnet medium |
+| Compiler, lire les journaux, corriger le mécanique | `python3 -I outils/verifier_latex.py` en direct (sortie courte), ou agent `verif-latex` s'il y a des corrections | — / Haiku low |
+| Regarder les pages rendues | agent `verif-visuel` sur les PNG de `verifier_latex.py --apercu` | Haiku low |
+| Question précise sur une transcription ou le polycopié | `rtk grep -n` ciblé, ou agent `summarizer` | — / Gemini |
+
+La session principale ne lit **jamais** diapos, transcriptions ou polycopié en entier ; elle ne
+charge pas non plus les PNG des pages. Enchaînement type par thème :
+`pile ajouter --agent redacteur-resume --nom res-03 "…"` (p010), puis
+`pile ajouter --agent relecteur-fond --apres p010 --nom fond-03 "…"`, puis un `pile attendre`.
+Le premier résumé se fait seul et se fait valider par l'utilisateur avant de lancer les autres.
 
 ## La pile (`.claude/pile/pile`)
 - `ajouter --agent NOM "consigne"` : agent du projet lancé en fond par `claude -p` (modèle et effort du fichier de l'agent ; Opus refusé). `--ow [--rw] [--role rapide]` : worker gratuit. `--cmd "commande"` : shell.
-- `--gpu` : un seul travail GPU à la fois. Écriture dans le dépôt sérialisée d'office (`--rw`, implementer, debugger, doc-writer, generaliste, chef-de-chantier, auteur-personnages ; `--ecrit` pour forcer). `--apres p003,p004` : dépendances (si l'une échoue, le travail n'est pas lancé). `--delai S` : 2 h par défaut, 8 h pour `--cmd`.
+- `--gpu` : un seul travail GPU à la fois. Écriture dans le dépôt sérialisée d'office (`--rw`, implementer, debugger, doc-writer, generaliste, chef-de-chantier, auteur-personnages, redacteur-resume, verif-latex ; `--ecrit` pour forcer). `--apres p003,p004` : dépendances (si l'une échoue, le travail n'est pas lancé). `--delai S` : 2 h par défaut, 8 h pour `--cmd`.
 - Puis **un seul** `pile attendre [IDs]` avec `run_in_background: true` : réveil à la fin, un rapport de 40 lignes au plus par travail (agent : son rapport final ; `--cmd` : 30 dernières lignes).
 - `pile etat` (avec le coût de chaque travail et le total), `pile rapport ID [--complet]`, `pile annuler ID`. Dossiers : `.claude/pile/travaux/<id>/` ; coûts dans `.claude/pile/conso.jsonl`.
 - `pile pause` / `pile reprendre` ; `pile pause --quota N` : plus rien ne démarre dès que le quota de la semaine atteint N % (relevé de la barre d'état) ; `--quota off` retire le seuil. Ne jamais écrire de script de surveillance à la place.

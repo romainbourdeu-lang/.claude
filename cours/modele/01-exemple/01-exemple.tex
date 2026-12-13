@@ -1,0 +1,47 @@
+%% =====================================================================
+%%  Résumé 01 — Exemple (modèle). Sources : diapos X.pdf, vidéo X (mm min).
+%%  Compilation : make (racine) ou latexmk -r ../commun/latexmkrc 01-exemple.tex
+%% =====================================================================
+\documentclass[11pt,a4paper]{article}
+\usepackage{cours}
+\renewcommand*{\coursnom}{Nom du cours}
+\renewcommand*{\coursorigine}{École -- année}
+\loadglsentries{glossaire}
+%% Avec un document de référence détaillé : \usepackage{xr-hyper} AVANT cours, puis \usepackage{renvois}
+
+\begin{document}
+
+\courstitre{Titre du thème}{Sous-titre : notions couvertes}{Titre court}
+  {Diapositives \texttt{X.pdf} ; vidéo \texttt{X.mp4} (transcrite automatiquement).
+   Les horodatages \vt{mm:ss} renvoient à la vidéo.}
+
+\tableofcontents
+\clearpage
+
+\section{Première notion}
+\label{sec-exemple-notion}
+\src{diapos 2--5 ; vidéo \vt{00:30}}
+
+\begin{definition}[def-compilateur]{Compilateur}
+Un \g{compilateur} produit un \g{ast} puis du code cible.
+\end{definition}
+
+\begin{exemple}[Un exemple]
+\begin{lstlisting}[style=java]
+int x = 2 + 3;
+\end{lstlisting}
+\end{exemple}
+
+\begin{video}[Ce que l'enseignant ajoute \vt{12:34}]
+Une précision donnée seulement à l'oral.
+\end{video}
+
+\begin{retenir}
+\begin{itemize}[nosep]
+\item point clé 1 ;
+\item point clé 2.
+\end{itemize}
+\end{retenir}
+
+\imprimerglossaires
+\end{document}

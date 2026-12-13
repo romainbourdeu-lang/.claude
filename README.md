@@ -72,6 +72,31 @@ python3 -I .claude/conso/bilan.py --version v1.2
 
 En pratique, tu n'as pas à taper tout ça : `CLAUDE.md` et le skill `routage` disent à Claude quand utiliser chaque outil.
 
+## Branche `cours-latex` : résumés de cours en LaTeX
+
+Variante pour un projet qui transforme les supports d'un cours (diapos, polycopié, vidéos, site)
+en résumés de révision LaTeX → PDF. Née du Projet GL (Ensimag 2A). Les exemples Conv'IA y sont retirés.
+
+```sh
+git clone -b cours-latex https://github.com/romainbourdeu-lang/.claude.git .claude
+.claude/installer.sh               # CLAUDE.md et AGENTS.md viennent de modeles/ (version « cours »)
+.claude/cours/installer-cours.sh   # dossiers, outils/, modèle LaTeX, outils/.venv (Whisper)
+```
+
+| Élément | Rôle |
+|---|---|
+| skill `ingestion-cours` | téléchargement (Pod, site), texte des PDF, transcription Whisper dans la pile |
+| skill `resume-latex` | méthode diapos + vidéo, conventions du style, pièges LaTeX, vérifications, rapport |
+| agent `redacteur-resume` (Sonnet) | écrit un résumé de thème, lit lui-même les grosses sources, compile jusqu'à OK |
+| agent `relecteur-fond` (Sonnet) | compare un résumé à ses sources : oublis, contresens, non sourcé |
+| agent `verif-latex` (Haiku) | compile et corrige le mécanique (clés, références, débordements) |
+| `cours/outils/verifier_latex.py` | compile et ne rend que ce qui est à corriger ; `--apercu` rend les pages en PNG |
+| `cours/outils/` | `transcrire.py` (faster-whisper, GPU sinon CPU), `nettoyer_diapos.py`, `telecharger_pod.sh`, `site_vers_markdown.py`, `verifier_gls.py` |
+| `cours/modele/` | `commun/cours.sty` (encadrés, glossaire, listings, page de titre), `renvois.sty`, `latexmkrc`, `Makefile` (`make` → `pdf/`, `make verifier`), résumé d'exemple, modèle de `consigne-resume.md` |
+
+À adapter par cours : `\coursnom` et `\coursorigine` dans `cours.sty`, les blocs « PROPRE AU
+COURS », `outils/consigne-resume.md`, `outils/vocabulaire.txt` (aide Whisper).
+
 ## Propre à Conv'IA
 
 Ces agents et skills décrivent le projet d'origine. Garde-les comme exemples de skills de projet, ou retire-les avec `installer.sh --sans-exemples` :
