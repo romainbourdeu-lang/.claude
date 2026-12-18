@@ -117,6 +117,9 @@ Les exemples Conv'IA (bancs, GPU/LLM, personnages, `journal-de-plan`) en sont re
 | `verifier_latex.py --pages-figures` / `--index-max` | pages à figures à regarder ; plafond d'entrées d'index |
 | hook `discipline_tete.py` | PostToolUse : avertit si la tête lit une source, une transcription, un `.log`, ou recompile/reteste en boucle |
 | `modeles/CLAUDE-deca.md` | modèle de `CLAUDE.md` pour un dépôt Deca |
+| skills `git-equipe`, `tuteur-deca`, `planning-gl` | git à trois dépôts et en équipe ; mode explication (aide-mémoire ANTLR) ; planning Planner et suivis |
+| hook `garde_git.py` + `hooks/git/commit-msg` | refusent tout commit avec `Co-Authored-By` ou une mention de Claude ; `git push` demande confirmation (refusé dans la pile). `hooks/installer_hooks_git.sh` installe le hook git (appelé par `installer.sh`) |
+| agent `reviewer` | liste de contrôle Deca : poly cité, `liste_erreurs.txt`, fichiers des enseignants, en-têtes, commits |
 
 Agent retiré : `bench-runner`.
 

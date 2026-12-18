@@ -66,9 +66,9 @@ def main():
 
     # Le texte entre guillemets (sed, grep, consigne de pile) ne lance rien.
     # Le contenu d'un heredoc (<<'EOF' … EOF) non plus.
-    hors_guillemets = re.sub(r"<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n.*?\n\s*\1\s*(?:\n|$)", "\n",
-                             commande or "", flags=re.S)
-    hors_guillemets = re.sub(r"'[^']*'|\"[^\"]*\"", "''", hors_guillemets)
+    sans_heredoc = re.sub(r"<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n.*?\n\s*\1\s*(?:\n|$)", "\n",
+                          commande or "", flags=re.S)
+    hors_guillemets = re.sub(r"'[^']*'|\"[^\"]*\"", "''", sans_heredoc)
     for cle, motif in (("latex", COMPILE), ("tests", TESTS)):
         if motif.search(hors_guillemets):
             etat[cle] = etat.get(cle, 0) + 1
@@ -77,9 +77,9 @@ def main():
                 alertes.append(f"[{n}e fois] " + CONSEILS[cle])
     if chemin and LECTURE.search(chemin) and not params.get("limit"):
         alertes.append(CONSEILS["lecture"] + f" (lu : {chemin})")
-    elif commande and LIT_SHELL.search(commande) and any(LECTURE.search(m) for m in commande.split()):
+    elif sans_heredoc and LIT_SHELL.search(sans_heredoc) and any(LECTURE.search(m.strip("'\"")) for m in sans_heredoc.split()):
         alertes.append(CONSEILS["lecture"])
-    if commande and POLY_ENTIER.search(commande):
+    if sans_heredoc and POLY_ENTIER.search(sans_heredoc):
         alertes.append(CONSEILS["poly"])
 
     try:

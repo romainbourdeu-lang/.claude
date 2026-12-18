@@ -1,0 +1,12 @@
+#!/bin/sh
+# Hook git commit-msg : refuse un message qui mentionne Claude, Anthropic ou une ligne
+# Co-Authored-By, et un auteur Claude. Règle de l'utilisateur : il est le seul auteur de ses commits.
+# Installé par .claude/hooks/installer_hooks_git.sh ; contourner exceptionnellement : --no-verify.
+if grep -v '^#' "$1" | grep -qiE 'co-authored-by|noreply@anthropic|anthropic\.com|generated with \[?claude|généré (avec|par) claude|claude (code|opus|sonnet|haiku|fable)'; then
+  echo "commit-msg : message refusé (Co-Authored-By, Claude ou Anthropic). Retire ces lignes." >&2
+  exit 1
+fi
+case "$(git var GIT_AUTHOR_IDENT)" in
+  *[Cc]laude*|*anthropic*) echo "commit-msg : auteur Claude refusé." >&2; exit 1 ;;
+esac
+exit 0

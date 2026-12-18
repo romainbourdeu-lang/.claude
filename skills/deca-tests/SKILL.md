@@ -25,6 +25,21 @@ La fin de la sortie liste chaque échec (chemin + raison) ; le détail (diff, ex
 pour rejouer) est au-dessus. **Ne pas lire toute la sortie dans la session principale** : agent
 `test-runner`, qui rend un résumé par étape.
 
+## Outillage perso (racine Projet-GL, hors du dépôt de l'équipe)
+- `./exec-test.sh NOM… | all [-- options pytest]` : même base `projet/src/test/deca`, oracle plus
+  complet dans `tools/scripts-test/` (`coherence.py` : sortie du lexer, du parseur et du contexte
+  cohérente avec le source ; `attendu.py` : comparaison au `.res`). Échecs nommés : CRASH, DÉLAI,
+  INCOHÉRENT, ERREUR INATTENDUE, ERREUR ATTENDUE, ERREUR TROP TÔT, SORTIE DIFFÉRENTE. Mode d'emploi :
+  `tools/scripts-test/README.md`. Tests des outils : `python3 -m pytest tools/scripts-test -q`.
+- `proposition-test/` : base de tests **à trier** (`README.md`) ; on copie les retenus dans
+  `projet/src/test/deca/<etape>/<valid|invalid>/unprovided/`. Noms ASCII seulement
+  (`common-tests.sh` refuse hors de `[0-9A-Za-z_/.+-]`) ; `objet-*` = langage complet.
+- Conventions décidées par l'équipe (17/12) : `.res`/`.in` **à côté** du `.deca` ; erreur à
+  l'exécution affichée « Erreur » ; `.res` d'un `codegen/invalid` = sortie avant l'erreur puis une
+  ligne `Erreur` ; comparaison exacte (sauf `\r\n`) ; format des sorties des `invalid` syntax/context
+  **pas encore fixé** (document de l'équipe attendu) : seule l'étape de l'erreur est vérifiée.
+  Référence : `codegen/valid/unprovided/hello-world.deca`.
+
 ## L'oracle (`src/test/script/pytest/test_deca.py`)
 Un test pytest par `.deca` de `src/test/deca/`. Ce qui est vérifié dépend des deux premiers dossiers :
 

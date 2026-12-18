@@ -44,7 +44,7 @@ fi
 ok ".claude/.venv prêt"
 
 # 3. Scripts exécutables
-chmod +x lancer.sh installer.sh pile/pile opencode-tools/ow
+chmod +x lancer.sh installer.sh pile/pile opencode-tools/ow hooks/installer_hooks_git.sh hooks/git/commit-msg
 
 # 4. Réglages propres au projet (jamais écrasés)
 echo "Réglages du projet :"
@@ -64,6 +64,10 @@ fi
 if command -v opencode >/dev/null 2>&1; then
   python3 -I opencode-tools/gen_config.py >/dev/null && ok "opencode.json généré à la racine du projet"
 fi
+
+# 5 bis. Hook git commit-msg : ni Co-Authored-By ni mention de Claude dans les commits
+echo "Hook git commit-msg :"
+sh hooks/installer_hooks_git.sh
 
 # 6. Clé Gemini (jamais lue ni affichée ici)
 echo "Clé Gemini :"

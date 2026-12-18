@@ -52,8 +52,13 @@ Principe : la session principale (Opus) **décide, conçoit et vérifie**. Tout 
 | Lancer les tests, résumer les échecs par étape | `test-runner` | Haiku low |
 | Guide de l'étape dans `aide/` (LaTeX) | agent `redacteur-guide` (pile), consigne `.claude/deca/consigne-guide.md` | Sonnet medium |
 | Pipeline CI GitLab, `ci/` | session principale pour décider (voir décision du 18/12 dans `deca-tests`), `implementer` pour coder | Opus / Sonnet |
+| Expliquer, guider pas à pas sans coder à la place de l'utilisateur | session principale + skill `tuteur-deca` | Opus |
+| Opération git (merge, conflit, sous-module, branches de l'équipe) | session principale + skill `git-equipe` ; commandes courtes en direct | Opus |
+| Modifier le planning, préparer un suivi | skill `planning-gl` ; rapport d'activité ou slides : `generaliste` avec les chiffres fournis | — / Sonnet medium |
 
-Rien n'est poussé automatiquement : la branche du sous-module est partagée par l'équipe.
+Rien n'est poussé automatiquement : la branche du sous-module est partagée par l'équipe. Les hooks
+`garde_git.py` (Claude Code) et `commit-msg` (git) refusent tout commit avec `Co-Authored-By` ou une
+mention de Claude, et `git push` demande confirmation (refusé dans la pile).
 
 ### Projets de résumés de cours (skills `ingestion-cours`, `resume-latex`)
 | Tâche | Où | Modèle |
