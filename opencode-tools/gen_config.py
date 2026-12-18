@@ -51,8 +51,12 @@ RW_DENY = ["*test-deca.sh*--*"]
 # Fichiers que même un agent « rw » ne doit jamais modifier.
 # Jamais modifiés par un worker, plus les motifs de .claude/fichiers-proteges.txt (propres au projet).
 PROTECTED = [".git/*", ".claude/*", "opencode.json", "AGENTS.md", "CLAUDE.md", ".gitignore", ".env*",
-             # Exécutables autorisés plus haut : un worker ne doit pas pouvoir les réécrire.
-             "test-deca.sh", "projet/test-deca.sh"]
+             # Exécutables autorisés plus haut, et configuration de Maven et de pytest qui pilote
+             # ce qu'ils exécutent : un worker ne doit pas pouvoir les réécrire. (Dans OpenCode,
+             # « * » couvre aussi les « / » : « *conftest.py » vaut à toute profondeur.)
+             "test-deca.sh", "projet/test-deca.sh", "*pom.xml", "*.mvn/*", "*conftest.py",
+             "*pytest.ini", "*pyproject.toml", "*setup.cfg", "*tox.ini",
+             "projet/src/test/script/*"]
 _proteges = Path(__file__).resolve().parents[1] / "fichiers-proteges.txt"
 if _proteges.exists():
     PROTECTED += [l.strip() for l in _proteges.read_text().splitlines() if l.strip() and not l.startswith("#")]
