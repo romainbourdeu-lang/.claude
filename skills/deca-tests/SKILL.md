@@ -30,7 +30,7 @@ pour rejouer) est au-dessus. **Ne pas lire toute la sortie dans la session princ
   complet dans `tools/scripts-test/` (`coherence.py` : sortie du lexer, du parseur et du contexte
   cohérente avec le source ; `attendu.py` : comparaison au `.res`). Échecs nommés : CRASH, DÉLAI,
   INCOHÉRENT, ERREUR INATTENDUE, ERREUR ATTENDUE, ERREUR TROP TÔT, SORTIE DIFFÉRENTE. Mode d'emploi :
-  `tools/scripts-test/README.md`. Tests des outils : `python3 -m pytest tools/scripts-test -q`.
+  `tools/scripts-test/README.md`. Tests des outils seuls : `python3 -m pytest tools/scripts-test/test_outils.py -q` (2 s ; `tools/scripts-test` entier relance aussi toute la base `.deca`, 4 min).
 - `proposition-test/` : base de tests **à trier** (`README.md`) ; on copie les retenus dans
   `projet/src/test/deca/<etape>/<valid|invalid>/unprovided/`. Noms ASCII seulement
   (`common-tests.sh` refuse hors de `[0-9A-Za-z_/.+-]`) ; `objet-*` = langage complet.
