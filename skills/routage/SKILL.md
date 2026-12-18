@@ -44,6 +44,7 @@ Principe : la session principale (Opus) **décide, conçoit et vérifie**. Tout 
 |---|---|---|
 | Où est codé X, que reste-t-il à faire (« A FAIRE ») | `rtk grep -rn` direct, ou `code-explorer` pour une carte | — / Haiku low |
 | Ce que dit le polycopié sur X | `python3 -I .claude/deca/poly.py chercher X` puis `page N` (sortie courte) | — |
+| État de la base de tests (couverture, en-têtes, doublons) | `python3 -I .claude/deca/audit_tests.py [--regles]` (sortie courte, rien n'est lancé) | — |
 | Plan d'une étape ou d'une fonctionnalité | `planificateur` (lit le poly et le squelette) puis validation par l'utilisateur | Sonnet medium |
 | Écrire une série de tests `.deca` règle par règle | agent `auteur-tests-deca` (pile) | Sonnet medium |
 | Implémenter une tâche (TDD + commit dans `projet/`) | `implementer` ; une plage : `chef-de-chantier` | Sonnet medium |

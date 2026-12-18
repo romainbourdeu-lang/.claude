@@ -16,13 +16,14 @@ import subprocess
 import sys
 import unicodedata
 
-PDF = os.environ.get("POLY_PDF", "sources/polycopie/poly-projet-GL.pdf")
+RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # …/.claude/deca/poly.py
+PDF = os.environ.get("POLY_PDF", os.path.join(RACINE, "sources/polycopie/poly-projet-GL.pdf"))
 CACHE = "build/poly/poly.txt"
 
 
 def pages():
     if not os.path.exists(PDF):
-        sys.exit(f"polycopié introuvable : {PDF} (lancer depuis la racine du projet, ou POLY_PDF=…)")
+        sys.exit(f"polycopié introuvable : {PDF} (POLY_PDF=… pour un autre emplacement)")
     if not os.path.exists(CACHE) or os.path.getmtime(CACHE) < os.path.getmtime(PDF):
         os.makedirs(os.path.dirname(CACHE), exist_ok=True)
         subprocess.run(["pdftotext", "-layout", PDF, CACHE], check=True)

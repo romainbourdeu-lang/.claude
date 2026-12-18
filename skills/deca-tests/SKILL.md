@@ -44,23 +44,37 @@ commande, ×6 pour `ima` en `perf`), `DECA_FILTRE` (rempli par `test-deca.sh`).
 
 ## Écrire un test `.deca`
 - Emplacement : `src/test/deca/<etape>/<valid|invalid>/unprovided/<theme>/nom-explicite.deca`.
-- En-tête imposé ([Tests] §3.2, contrôlé par `ci/entete.py`) :
+- En-tête imposé ([Tests] §3.2 p.153, contrôlé par `ci/entete.py`). Pour un `invalid`, le poly
+  recommande d'annoncer la ligne et la règle, sur des lignes à part, pour qu'un script puisse comparer
+  à la sortie `fichier.deca:L:C: message` du compilateur :
   ```
   // Description:
   //    ce que le programme teste (une ligne ou deux)
   //
   // Resultats:
-  //    Erreur contextuelle : … (Ligne 12 : …)  |  sortie attendue  |  Pas d'erreur
+  //    Erreur contextuelle            (ou : Erreur syntaxique, Erreur à l'exécution)
+  //    Ligne 12 : message attendu (règle 3.28)
   //
   // Historique:
   //    cree le JJ/MM/AAAA
   ```
-  Pour un `invalid`, annoncer la ligne de l'erreur (« Ligne N : … ») et, en `context`, le numéro de
-  la règle violée (règle 3.xx du poly [SyntaxeContextuelle]). Messages d'erreur contextuels déjà
+  `valid` : « Pas d'erreur » (syntax, context) ou la sortie attendue (codegen). La ligne compte
+  l'en-tête. Règles : numéros « (3.28) » du poly [SyntaxeContextuelle] p.73-96 (les 1.x, 2.x et
+  beaucoup de 3.x concernent les classes : hors du langage sans objet). Messages contextuels déjà
   utilisés par l'équipe, avec leur règle : `docs/liste_erreurs.txt` (à compléter quand on en ajoute un).
 - Un test = **une** erreur ou **un** comportement ; nom qui dit ce qu'il teste.
 - `codegen/valid` : toujours un `NOM.res` (sortie exacte, retour final compris), sinon le test est ignoré.
+  Format des sorties à ne pas deviner : `print` d'un flottant et `printx` (hexadécimal) suivent
+  [Semantique] p.100 (`poly.py page 100`) ; en cas de doute, écrire le test sans `.res` et le signaler.
+- `codegen/invalid` : erreurs à l'exécution (division par zéro, débordement, lecture invalide, pile
+  pleine) : liste dans [Semantique] §11 p.101 (`poly.py page 101`).
 - Agent `auteur-tests-deca` pour en écrire une série à partir des règles du poly.
+
+## Audit de la base (sans rien lancer)
+`python3 -I .claude/deca/audit_tests.py [--detail] [--regles]` : nombre de tests par étape, provenance
+et thème ; en-têtes incomplets ; `invalid` sans « Ligne N » (ou N faux) ; `context/invalid` sans
+règle ; `codegen/valid` sans `.res` ; doublons ; avec `--regles`, règles du poly qu'aucun test ne cite.
+Sortie courte : on peut la lire dans la session principale. À lancer avant et après une série de tests.
 
 ## JUnit (`src/test/java/fr/ensimag/deca/…`)
 JUnit 5 (Jupiter, `junit-jupiter-params`) + Mockito. Même paquet que la classe testée. Surefire ne
@@ -95,3 +109,13 @@ avec un statut détaillé par test (`record_property`) relu depuis le XML, et pr
 ligne d'erreur viendront dans des scripts dédiés quand ces options seront implémentées.
 Questions restées ouvertes ce jour-là (couverture des lanceurs, provided/unprovided séparés,
 `perf-deca.sh`, branche de travail) : les reposer à l'utilisateur avant d'implémenter.
+
+## Documentation de validation (rendu final)
+Contenu exigé ([Tests] §3.3 p.153) : types de tests par étape (unitaires, système…), organisation,
+objectifs et comment ils sont atteints ; scripts et comment tout lancer ; gestion des risques et des
+rendus ([Tests] §2) ; résultats JaCoCo ([Jacoco] p.155) ; méthodes de validation autres que le test.
+Écrite pour qu'on puisse **reproduire et continuer** la validation, pas comme un journal de bord ; ne
+pas recopier les tests. Le document « impacts énergétiques » ([A-Rendre] p.26-27) demande aussi le coût
+de la validation (temps CPU des tests, cycles `ima`) : le relever **dès maintenant** dans la CI
+(`metrics/`), sinon les données manqueront en fin de projet.
+
