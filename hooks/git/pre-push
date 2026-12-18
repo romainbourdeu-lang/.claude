@@ -1,0 +1,8 @@
+#!/bin/sh
+# Hook git pre-push : aucun push depuis un travail de la pile (agents en arrière-plan).
+# Filet au niveau de git, indépendant de l'analyse de la ligne de commande par garde_git.py.
+if [ -n "${PILE_TRAVAIL:-}" ]; then
+  echo "pre-push : push refusé dans un travail de la pile ; la session principale ou l'utilisateur pousse." >&2
+  exit 1
+fi
+exit 0

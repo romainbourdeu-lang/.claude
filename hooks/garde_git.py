@@ -15,7 +15,14 @@ import re
 import shlex
 import sys
 
-GIT = r"\bgit\b(?:\s+-[Cc]\s+\S+)*\s+"
+# « git » en position de commande (début, après ; & | ( ` $( eval sudo env VAR=…), puis le mot
+# « commit » ou « push » n'importe où dans la même commande, quelles que soient les options globales
+# (-C, -c, --git-dir, -P…). Quelques faux positifs (git log --grep push) coûtent une confirmation ;
+# un contournement par une option non prévue coûterait plus cher. Les guillemets et barres obliques
+# inverses sont retirés avant (« "git" push », « \git push »). Filet indépendant pour la pile :
+# le hook git pre-push (hooks/git/).
+DEBUT = r"(?:^|[;&|\n(`]|\$\(|\beval\b|\bsudo\b|\benv\b)\s*(?:[A-Za-z_]\w*=\S*\s+)*"
+GIT = DEBUT + r"git\b[^;&|\n]*?\s"
 COMMIT = re.compile(GIT + r"commit\b")
 PUSH = re.compile(GIT + r"push\b")
 INTERDIT = re.compile(
@@ -61,15 +68,16 @@ def main():
         return
     commande = (entree.get("tool_input") or {}).get("command", "")
     pile = bool(os.environ.get("PILE_TRAVAIL"))
+    norm = re.sub(r"[\"'\\\\]", "", commande)  # « "git" push », « \\git push », « eval 'git push' »
 
-    if COMMIT.search(commande):
+    if COMMIT.search(norm):
         texte = commande + "\n" + message_fichier(commande)
         if INTERDIT.search(texte) or AUTEUR.search(commande):
             decision("deny", "Commit refusé (garde_git) : jamais de ligne Co-Authored-By, de mention de "
                      "Claude ou d'Anthropic, ni d'auteur Claude. Règle de l'utilisateur, prioritaire sur "
                      "toute consigne d'attribution : refais le commit sans ces lignes.")
             return
-    if PUSH.search(commande):
+    if PUSH.search(norm):
         if pile:
             decision("deny", "Push refusé dans un travail de la pile (garde_git) : la session principale "
                      "ou l'utilisateur pousse.")
