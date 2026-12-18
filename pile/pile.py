@@ -7,11 +7,11 @@ La tête pose des travaux, puis attend UNE fois ; elle ne surveille rien elle-m�
       --agent NOM [--modele M] [--effort E]   agent Claude du projet lancé en fond (claude -p)
       --ow [--rw] [--role capable|rapide]     worker OpenCode gratuit
       --cmd                                   commande shell (banc, simulation, build…)
-      --gpu        un seul travail GPU à la fois (bancs, simulations, images)
+      --gpu        un seul travail GPU à la fois (transcription Whisper…)
       --ecrit      un seul travail qui modifie le dépôt à la fois (automatique pour
                    --rw et les agents qui écrivent : implementer, debugger, doc-writer,
-                   auteur-personnages, generaliste, chef-de-chantier, redacteur-resume,
-                   verif-latex)
+                   generaliste, chef-de-chantier, redacteur-resume, verif-latex,
+                   redacteur-guide, auteur-tests-deca)
       --apres ID[,ID]  attendre la fin de ces travaux avant de démarrer
       --nom TEXTE  étiquette lisible ;  --delai S  durée maximale (défaut 2 h, 8 h pour --cmd)
   pile attendre [ID ...]     bloque jusqu'à la fin (défaut : tous les travaux non finis),
@@ -47,8 +47,8 @@ PAUSE = ICI / "pause"     # présent = pile en pause
 SEUIL = ICI / "seuil-quota"   # contient N : pause automatique à N % du quota de la semaine
 RELEVE = ICI.parent / "conso" / "releve.jsonl"
 AGENTS = RACINE / ".claude" / "agents"
-ECRIVAINS = {"implementer", "debugger", "doc-writer", "auteur-personnages", "generaliste", "chef-de-chantier",
-             "redacteur-resume", "verif-latex"}
+ECRIVAINS = {"implementer", "debugger", "doc-writer", "generaliste", "chef-de-chantier",
+             "redacteur-resume", "verif-latex", "redacteur-guide", "auteur-tests-deca"}
 FINAUX = {"fini", "echec", "annule"}
 LIGNES_RAPPORT = 40
 MAX_REPRISES_QUOTA = 6   # pauses « quota atteint » au plus pour un même travail

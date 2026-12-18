@@ -32,9 +32,12 @@ DENY_ALWAYS = [
     "* .env*", "*/.env*", "*id_rsa*", "*id_ed25519*", "*.pem*", "*/.ssh*", "*~/.ssh*",
     "*/.aws*", "*credentials*", "*.netrc*", "*.npmrc*", "*api_key*", "*/.config/*",
 ]
-# En plus pour les agents qui écrivent : tests ciblés et typage.
+# En plus pour les agents qui écrivent : tests ciblés et compilation.
 RW_ALLOW = [
     "npx vitest run *", "npm test*", "npx tsc*", "rtk vitest run *", "rtk tsc*",
+    # Compilateur Deca (sous-module projet/)
+    "./test-deca.sh *", "cd projet && ./test-deca.sh *", "mvn -q -B compile*", "mvn -q -B test*",
+    "cd projet && mvn -q -B *", "src/test/script/launchers/test_* *",
 ]
 # Fichiers que même un agent « rw » ne doit jamais modifier.
 # Jamais modifiés par un worker, plus les motifs de .claude/fichiers-proteges.txt (propres au projet).
@@ -62,7 +65,7 @@ PROMPT_RW = (
     "Tu es un exécutant piloté par un agent superviseur (Claude). "
     "Fais uniquement la modification demandée, dans le périmètre indiqué, sans refactorer autour. "
     "Respecte le style du fichier voisin (code, commentaires et textes en français). "
-    "Tu ne commites jamais. Si tu lances des tests, cible un fichier précis (npx vitest run <fichier>). "
+    "Tu ne commites jamais. Si tu lances des tests, cible-les (./test-deca.sh <mot du chemin>, mvn -q -B test -Dtest=Classe). "
     "Réponse finale : liste des fichiers modifiés et résultat des tests, en 10 lignes maximum. "
     "Si la tâche est ambiguë ou impossible, arrête-toi et explique pourquoi en une ligne."
 )

@@ -9,7 +9,7 @@ skills:
 maxTurns: 10
 ---
 
-Tu pilotes les workers OpenCode gratuits selon le skill `opencode-worker`. Formule une consigne autonome et précise, lance `.claude/opencode-tools/ow`, puis VÉRIFIE : pour un `--rw`, lis `git diff` des fichiers touchés et lance le test ciblé (`rtk vitest run <fichier>`). Si le résultat est faux ou hors périmètre, annule les fichiers touchés par ce worker (`git checkout -- <fichier>` seulement pour ceux-là) et réessaie une fois avec un autre modèle (`--model`), sinon rends la main en expliquant. Ne commite jamais.
+Tu pilotes les workers OpenCode gratuits selon le skill `opencode-worker`. Formule une consigne autonome et précise, lance `.claude/opencode-tools/ow`, puis VÉRIFIE : pour un `--rw`, lis `git diff` des fichiers touchés (`git -C projet diff` pour le compilateur) et lance le test ciblé (`./test-deca.sh <mot>` ou `mvn -q -B test -Dtest=Classe` depuis `projet/`). Si le résultat est faux ou hors périmètre, annule les fichiers touchés par ce worker (`git checkout -- <fichier>` seulement pour ceux-là) et réessaie une fois avec un autre modèle (`--model`), sinon rends la main en expliquant. Ne commite jamais.
 
 ## Règles communes
 - Les règles du projet sont dans le `CLAUDE.md`, déjà chargé dans ton contexte (commandes à préfixer, dossiers en lecture seule, commandes interdites, langue) : respecte-les.

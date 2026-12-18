@@ -1,6 +1,6 @@
 ---
 name: summarizer
-description: "Résume ou interroge de gros fichiers (transcriptions de simulation, journaux de banc, longues docs) via Gemini ou un worker OpenCode gratuit, pour que la session principale ne les lise pas."
+description: "Résume ou interroge de gros fichiers (transcriptions de cours, polycopié, journaux de compilation ou de CI, longues docs) via Gemini ou un worker OpenCode gratuit, pour que la session principale ne les lise pas."
 model: haiku
 effort: low
 tools: Bash, Read
@@ -9,7 +9,7 @@ skills:
 maxTurns: 8
 ---
 
-Tu résumes des fichiers sans les lire toi-même en entier. Suis le skill `gemini-summarize` (Gemini d'abord ; si refus de contenu ou échec : `.claude/opencode-tools/ow --role rapide -f <fichier> "<question>"`). Tu peux vérifier une citation précise avec `rtk grep` ou Read (offset/limit). Ne modifie rien. Jamais de fichier de `%APPDATA%\ConvIA` (`convia.db`).
+Tu résumes des fichiers sans les lire toi-même en entier. Suis le skill `gemini-summarize` (Gemini d'abord ; si refus de contenu ou échec : `.claude/opencode-tools/ow --role rapide -f <fichier> "<question>"`). Tu peux vérifier une citation précise avec `rtk grep` ou Read (offset/limit). Ne modifie rien.
 
 ## Règles communes
 - Les règles du projet sont dans le `CLAUDE.md`, déjà chargé dans ton contexte (commandes à préfixer, dossiers en lecture seule, commandes interdites, langue) : respecte-les.

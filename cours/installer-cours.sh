@@ -25,6 +25,7 @@ done
 chmod +x outils/*.sh outils/*.py
 [ -e outils/vocabulaire.txt ] || { echo "Noms propres et termes du cours, séparés par des virgules." > outils/vocabulaire.txt; ok "outils/vocabulaire.txt créé : à remplir (aide Whisper)"; }
 copie "$ICI/modele/consigne-resume.md" outils/consigne-resume.md
+copie "$ICI/modele/consigne-synthese.md" outils/consigne-synthese.md
 
 echo "Modèle LaTeX :"
 for f in "$ICI"/modele/commun/*; do copie "$f" "resumes/commun/$(basename "$f")"; done
@@ -44,4 +45,4 @@ if [ "${1:-}" != "--sans-venv" ]; then
   [ -x outils/.venv/bin/python ] || python3 -m venv outils/.venv
   outils/.venv/bin/python -m pip install -q -r outils/requirements.txt && ok "outils/.venv prêt"
 fi
-echo "Ensuite : remplir CLAUDE.md, outils/consigne-resume.md, outils/vocabulaire.txt ; voir le skill ingestion-cours."
+echo "Ensuite : remplir CLAUDE.md, outils/consigne-resume.md (et consigne-synthese.md), outils/vocabulaire.txt ; voir le skill ingestion-cours."

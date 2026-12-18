@@ -9,7 +9,7 @@ L'idée : la session principale (Opus, « la tête ») conçoit, décide et vér
 
 La tête ne surveille jamais rien elle-même. Elle pose des travaux dans une **pile**, puis elle est réveillée quand ils sont finis.
 
-Né du projet Conv'IA (appli de conversation avec des personnages joués par un LLM local). Quelques agents et skills sont propres à ce projet, voir plus bas.
+Né du projet Conv'IA, adapté ici au Projet GL (branche `projet-GL`, voir plus bas).
 
 ## Ce qu'il y a dedans
 
@@ -59,7 +59,7 @@ Ensuite :
 
 ```sh
 .claude/pile/pile ajouter --agent chef-de-chantier --nom taches-1-4 "Exécute les tâches 1 à 4 du plan docs/plans/…"
-.claude/pile/pile ajouter --cmd --gpu --nom banc "scripts/mon-banc.sh"
+.claude/pile/pile ajouter --cmd --nom tests "cd projet && ./test-deca.sh"
 .claude/pile/pile attendre          # en arrière-plan dans Claude : réveil à la fin
 .claude/pile/pile etat              # une ligne par travail, avec le coût
 .claude/pile/pile pause             # plus rien ne démarre ; « pile reprendre » pour repartir
@@ -97,11 +97,28 @@ git clone -b cours-latex https://github.com/romainbourdeu-lang/.claude.git .clau
 À adapter par cours : `\coursnom` et `\coursorigine` dans `cours.sty`, les blocs « PROPRE AU
 COURS », `outils/consigne-resume.md`, `outils/vocabulaire.txt` (aide Whisper).
 
-## Propre à Conv'IA
+## Branche `projet-GL` : compilateur Deca + résumés de cours
 
-Ces agents et skills décrivent le projet d'origine. Garde-les comme exemples de skills de projet, ou retire-les avec `installer.sh --sans-exemples` :
-- agents `auteur-personnages`, `juge-conversation` ;
-- skills `banc`, `captures`, `essai-conversation`, `images-zimage`, `journal-de-plan`, `livraison`, `llm-local`, `personnage`, `prompt-llm`.
+Branche dérivée de `cours-latex` pour le Projet GL (Ensimag 2A). Le dépôt contient le compilateur
+Deca de l'équipe (sous-module `projet/`, Java 21, Maven, ANTLR, JUnit 5) et les résumés de cours.
+Les exemples Conv'IA (bancs, GPU/LLM, personnages, `journal-de-plan`) en sont retirés.
+
+| Élément | Rôle |
+|---|---|
+| skill `deca-projet` | carte du squelette, étapes A/B/C, pages du poly, commandes, guides `aide/` |
+| skill `deca-tests` | `test-deca.sh` et son oracle, rangement et en-têtes des `.deca`, JUnit, CI GitLab |
+| `deca/poly.py` | `chapitres`, `chercher MOT`, `page N [M]` : le polycopié sans jamais le lire en entier |
+| agent `test-runner` (réécrit) | mvn test-compile → mvn test → test-deca.sh ; ne rend que les échecs |
+| agents `implementer`, `chef-de-chantier`, `debugger` | adaptés à Deca : TDD Java, `git -C projet`, jamais de push |
+| agent `auteur-tests-deca` (Sonnet) | écrit des tests `.deca` règle par règle dans `unprovided/<Thème>/` |
+| agent `redacteur-guide` (Sonnet) | écrit un guide `aide/NN-etape-X` (consigne `deca/consigne-guide.md`) |
+| `cours/outils/verifier_vt.py` | contrôle les horodatages `\vt{}` contre les transcriptions |
+| `cours/outils/poser_theme.sh` | pose la chaîne rédacteur → relecteur → corrections → visuel d'un thème |
+| `verifier_latex.py --pages-figures` / `--index-max` | pages à figures à regarder ; plafond d'entrées d'index |
+| hook `discipline_tete.py` | PostToolUse : avertit si la tête lit une source, une transcription, un `.log`, ou recompile/reteste en boucle |
+| `modeles/CLAUDE-deca.md` | modèle de `CLAUDE.md` pour un dépôt Deca |
+
+Agent retiré : `bench-runner`.
 
 Les autres agents sont généraux. Ils lisent les règles du projet dans ton `CLAUDE.md`.
 

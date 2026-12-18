@@ -29,6 +29,12 @@ Clés existantes : voir `resumes/commun/glossaire.tex` (`grep -o 'entry{[^}]*}\|
 ## Renvois vers le document détaillé (si `renvois.sty` est utilisé)
 Labels disponibles : <liste, à tenir à jour ; n'en utiliser aucun autre>.
 
+## Vérifications (détail dans le skill `resume-latex`)
+- `python3 -I outils/verifier_latex.py resumes/NN-theme/NN-theme.tex --pages-figures --apercu /tmp/apercu-NN` :
+  « OK » exigé ; regarder **toutes** les pages listées « à regarder ».
+- `python3 -I outils/verifier_vt.py resumes/NN-theme/NN-theme.tex` : 0 erreur.
+- Longueur dans la fourchette ci-dessus.
+
 ## Interdits propres au projet
 - Ne modifier **que** le dossier `resumes/NN-theme/` de la tâche (et ajouter des entrées à
   `resumes/commun/glossaire.tex`). Ne pas toucher `resumes/commun/*.sty`, le Makefile, les autres

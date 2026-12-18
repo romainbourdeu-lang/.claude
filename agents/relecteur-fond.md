@@ -21,9 +21,13 @@ Méthode :
    programme, horodatage `\vt`) qui te paraît douteuse : la chercher dans les sources
    (`rtk grep -n`, transcription par morceaux). Absente → « non sourcée ».
 4. Vérifier les exemples de code à la main (syntaxe, résultat annoncé).
+5. Horodatages : `python3 -I outils/verifier_vt.py <fichier.tex> --tout` donne, pour chaque `\vt`,
+   le texte du résumé et le début du paragraphe cité : vérifier que le passage parle bien de la
+   même chose (sans relire toute la transcription).
 
 Rapport :
-- Verdict : `OK` ou `À CORRIGER`.
+- Verdict : `OK` ou `À CORRIGER`. Points **numérotés** d'un bout à l'autre (1, 2, 3…) : le
+  rédacteur qui corrige répond point par point.
 - **Oublis** (notion des sources absente) : notion, où dans les sources (diapo N, `[mm:ss]`).
 - **Erreurs** (contresens, exemple faux) : `fichier.tex:ligne`, ce qui ne va pas, correction en une phrase.
 - **Non sourcé** : `fichier.tex:ligne`, affirmation.

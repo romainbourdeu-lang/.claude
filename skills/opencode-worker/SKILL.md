@@ -8,7 +8,8 @@ allowed-tools: Bash(.claude/opencode-tools/ow *), Bash(git diff *), Bash(git sta
 
 ## Quand
 - Oui : trouver/compter/lister dans le code, résumer un fichier, écrire un test unitaire simple d'après un modèle existant, boilerplate, renommage mécanique, traduction de libellés.
-- Non : conception, débogage subtil, prompts LLM du produit, tout ce qui touche aux pensées privées, migrations SQL délicates.
+- Non : conception, débogage subtil, règles de typage ou génération de code du compilateur, tout ce qui demande de lire le polycopié pour décider.
+- Bons candidats ici : un `.deca` de test calqué sur un voisin (avec son en-tête), `toString`/`decompile` d'un nœud de `tree/` sur le modèle d'un nœud frère, une entrée de glossaire LaTeX, compter les « A FAIRE ».
 
 ## Comment
 ```
@@ -21,7 +22,7 @@ allowed-tools: Bash(.claude/opencode-tools/ow *), Bash(git diff *), Bash(git sta
 
 ## Consigne
 Autonome et fermée : fichiers exacts, ce qu'il faut produire, critère de réussite, format de réponse court. Exemple :
-`ow --rw "Dans src/domain/text/foo.test.ts, ajoute un test 'gère la chaîne vide' sur le modèle du test 'gère les accents'. Lance npx vitest run src/domain/text/foo.test.ts. Ne touche à aucun autre fichier."`
+`ow --rw "Dans projet/src/main/java/fr/ensimag/deca/tree/Minus.java, écris decompile sur le modèle de Plus.java (même dossier). Lance cd projet && mvn -q -B compile. Ne touche à aucun autre fichier."`
 
 ## Vérifier (obligatoire après --rw)
 1. `ow` liste les fichiers touchés : lis leur `git diff`.
@@ -29,7 +30,7 @@ Autonome et fermée : fichiers exacts, ce qu'il faut produire, critère de réus
 3. Faux ou hors périmètre → `git checkout -- <ces fichiers seulement>` puis un autre essai (`--model`) ou reprise par un agent Claude.
 
 ## Sécurités en place (opencode.json, généré par gen_config.py)
-Pas d'accès hors du dépôt, ni web, ni sous-agents. Commandes : lecture seule (+ vitest/tsc en `rw`). Redirections, `;`, `&&`, `xargs`, `find -delete/-exec` refusés. Fichiers protégés en écriture : `.claude/`, `.git/`, `CLAUDE.md`, `AGENTS.md`, `opencode.json`, `package*.json`, configs Tauri, `docs/etat-du-projet.md`. Jamais de commit.
+Pas d'accès hors du dépôt, ni web, ni sous-agents. Commandes : lecture seule (+ en `rw` : `./test-deca.sh`, `mvn -q -B compile|test`, lanceurs `test_*`, vitest/tsc). Redirections, `;`, `&&`, `xargs`, `find -delete/-exec` refusés. Fichiers protégés en écriture : `.claude/`, `.git/`, `CLAUDE.md`, `AGENTS.md`, `opencode.json`, plus `.claude/fichiers-proteges.txt` (ici : `pom.xml`, scripts et tests `provided/` des enseignants, `.gitlab-ci.yml`, `sources/`, `transcriptions/`, `resumes/commun/`, `Makefile`). Jamais de commit.
 **Confidentialité** : modèles gratuits = données possiblement conservées. Jamais de secrets ni de données personnelles dans une consigne ; `ow -f` refuse les fichiers listés dans `.claude/fichiers-interdits.txt` et les secrets courants.
 
 ## Maintenance

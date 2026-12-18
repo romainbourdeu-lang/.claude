@@ -29,6 +29,17 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/discipline_tete.py\""
+          }
+        ]
+      }
     ]
   },
   "permissions": {
@@ -44,8 +55,14 @@
       "Skill(gemini-research)",
       "Skill(gemini-summarize)",
       "Skill(opencode-worker)",
-      "Skill(banc)",
-      "Skill(journal-de-plan)"
+      "Skill(deca-projet)",
+      "Skill(deca-tests)",
+      "Skill(resume-latex)",
+      "Skill(ingestion-cours)",
+      "Bash(python3 -I .claude/deca/poly.py *)",
+      "Bash(python3 -I outils/verifier_latex.py *)",
+      "Bash(python3 -I outils/verifier_vt.py *)",
+      "Bash(outils/poser_theme.sh *)"
     ],
     "deny": [
       "Agent(fork)",

@@ -15,7 +15,8 @@ renvoi, modèles à imiter, longueur, interdits). Ce skill donne la méthode com
 | Écrire un résumé de thème (lit les grosses sources lui-même) | agent `redacteur-resume`, un par thème, via la pile |
 | Vérifier le fond par rapport aux sources | agent `relecteur-fond` (lecture seule, parallélisable) |
 | Compiler et corriger le mécanique (clé, débordement, référence) | agent `verif-latex`, ou `python3 -I outils/verifier_latex.py` direct |
-| Regarder les pages rendues | agent `verif-visuel` sur les PNG de `--apercu` |
+| Regarder les pages rendues | agent `verif-visuel` sur les PNG de `--apercu`, d'abord les pages de `--pages-figures` |
+| Poser toute la chaîne d'un thème dans la pile | `outils/poser_theme.sh NN-theme "Sources : …" ["Renvois … Exemples …"]` (`--essai` pour voir sans poser) |
 | Synthèse globale (à partir des résumés, pas des sources brutes) | `redacteur-resume` avec `outils/consigne-synthese.md` |
 
 La session principale **ne lit jamais** diapos, transcriptions ou polycopié en entier : c'est ce
@@ -58,15 +59,31 @@ qui fait exploser le contexte. Pour une question précise : `rtk grep -n` ciblé
 - Argument optionnel contenant `]` : entre accolades, `[{titre [x]}]`.
 - Tableaux larges : colonnes `p{…}` ou `tabularx`, jamais `l` pour du texte long.
 - TikZ : ne pas nommer un style `cm`, `tr`, `bl` (conflit avec des clés TikZ) ; préférer `noeud`, `boite`.
-- Titre orphelin en bas de page : `\needspace{10\baselineskip}` avant la section.
+- Titre orphelin en bas de page : `\needspace{10\baselineskip}` avant la section ; un `\needspace`
+  déplace tout ce qui suit : **revérifier les aperçus** des pages suivantes après en avoir ajouté un.
+- Schéma TikZ ou tableau trop large : `\resizebox{\linewidth}{!}{…}` (ou `\scalebox{0.9}`) plutôt
+  que de rétrécir la police à la main ; vérifier ensuite que le texte reste lisible sur l'aperçu.
+- `longtable` + `tabularx` donnent « ignored error: Infinite glue shrinkage » dans le journal :
+  **bénin**, déjà ignoré par `verifier_latex.py`. Ne pas chercher à le corriger.
+- `\vt{mm:ss}` : citer le **début** d'un paragraphe `[mm:ss]` de la transcription (pas une heure
+  estimée) ; `outils/verifier_vt.py` contrôle tous les horodatages d'un coup.
 - `\\` dans un titre : avertissement hyperref sans effet (ignoré par le vérificateur).
 - Contrôles zsh : un glob sans correspondance est une erreur (`no matches found`) ; tester avec `ls` ou `(N)`.
 
 ## Compilation et vérification (obligatoires)
 ```bash
 python3 -I outils/verifier_latex.py resumes/NN-theme/NN-theme.tex            # compile + analyse
-python3 -I outils/verifier_latex.py resumes/NN-theme/NN-theme.tex --apercu /tmp/apercu-NN   # + PNG
+python3 -I outils/verifier_latex.py resumes/NN-theme/NN-theme.tex --pages-figures --apercu /tmp/apercu-NN
+python3 -I outils/verifier_vt.py resumes/NN-theme/NN-theme.tex     # horodatages contre la transcription
 ```
+`--pages-figures` liste les pages qui portent un TikZ, un `tabularx` ou un `longtable` : ce sont
+celles à regarder **toutes** dans les aperçus (les défauts y sont presque toujours), plus la page
+de titre. `verifier_vt.py` rend une ligne par horodatage faux (au-delà de la vidéo, illisible,
+intervalle à l'envers) ou approximatif (milieu de paragraphe), avec le début du paragraphe cité ;
+`--tout` affiche aussi les bons, pour le relecteur.
+
+**Longueur** : respecter la fourchette de la consigne. Au-delà, couper d'abord les redites entre
+sections et les exemples en double, pas les définitions ni les pièges.
 Il rend `OK` ou `À CORRIGER` avec : erreurs (fichier:ligne), références indéfinies, labels en double,
 débordements > 5 pt, clés de glossaire inconnues, nombre de pages. Code de retour 0 exigé.
 Les fichiers de compilation vont dans `build/NN-theme/` (le script le détecte d'après le Makefile),
