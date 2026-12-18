@@ -35,13 +35,24 @@ DENY_ALWAYS = [
 # En plus pour les agents qui écrivent : tests ciblés et compilation.
 RW_ALLOW = [
     "npx vitest run *", "npm test*", "npx tsc*", "rtk vitest run *", "rtk tsc*",
-    # Compilateur Deca (sous-module projet/)
-    "./test-deca.sh *", "cd projet && ./test-deca.sh *", "mvn -q -B compile*", "mvn -q -B test*",
-    "cd projet && mvn -q -B *", "src/test/script/launchers/test_* *",
+    # Compilateur Deca (sous-module projet/). Maven seulement sous des formes exactes, sans
+    # argument libre (un argument libre permettrait -D…, -f autre.xml, exec:exec…) ; une seule
+    # classe de test passe par mvn-test-classe.sh, qui vérifie le nom. Les workers tournent à la
+    # racine Projet-GL (ow.py) : d'où les formes « -f projet/pom.xml » et « projet/test-deca.sh ».
+    "./test-deca.sh", "./test-deca.sh *", "projet/test-deca.sh", "projet/test-deca.sh *",
+    "mvn -q -B -o compile", "mvn -q -B -o test",
+    "mvn -q -B -o -f projet/pom.xml compile", "mvn -q -B -o -f projet/pom.xml test",
+    ".claude/opencode-tools/mvn-test-classe.sh *",
+    "src/test/script/launchers/test_* *",
 ]
+# Refus propres aux agents qui écrivent, placés après RW_ALLOW (dernière règle gagnante) :
+# « test-deca.sh … -- OPT » passe OPT à pytest (-p charge un module, -c change la config…).
+RW_DENY = ["*test-deca.sh*--*"]
 # Fichiers que même un agent « rw » ne doit jamais modifier.
 # Jamais modifiés par un worker, plus les motifs de .claude/fichiers-proteges.txt (propres au projet).
-PROTECTED = [".git/*", ".claude/*", "opencode.json", "AGENTS.md", "CLAUDE.md", ".gitignore", ".env*"]
+PROTECTED = [".git/*", ".claude/*", "opencode.json", "AGENTS.md", "CLAUDE.md", ".gitignore", ".env*",
+             # Exécutables autorisés plus haut : un worker ne doit pas pouvoir les réécrire.
+             "test-deca.sh", "projet/test-deca.sh"]
 _proteges = Path(__file__).resolve().parents[1] / "fichiers-proteges.txt"
 if _proteges.exists():
     PROTECTED += [l.strip() for l in _proteges.read_text().splitlines() if l.strip() and not l.startswith("#")]
@@ -65,17 +76,17 @@ PROMPT_RW = (
     "Tu es un exécutant piloté par un agent superviseur (Claude). "
     "Fais uniquement la modification demandée, dans le périmètre indiqué, sans refactorer autour. "
     "Respecte le style du fichier voisin (code, commentaires et textes en français). "
-    "Tu ne commites jamais. Si tu lances des tests, cible-les (./test-deca.sh <mot du chemin>, mvn -q -B test -Dtest=Classe). "
+    "Tu ne commites jamais. Si tu lances des tests, cible-les (projet/test-deca.sh <mot du chemin>, .claude/opencode-tools/mvn-test-classe.sh Classe ; compilation : mvn -q -B -o -f projet/pom.xml compile). "
     "Réponse finale : liste des fichiers modifiés et résultat des tests, en 10 lignes maximum. "
     "Si la tâche est ambiguë ou impossible, arrête-toi et explique pourquoi en une ligne."
 )
 
 
-def bash_rules(extra_allow):
+def bash_rules(extra_allow, extra_deny=()):
     rules = {"*": "deny"}
     for p in READ_ALLOW + extra_allow:
         rules[p] = "allow"
-    for p in DENY_ALWAYS:
+    for p in DENY_ALWAYS + list(extra_deny):
         rules[p] = "deny"
     return rules
 
@@ -99,7 +110,7 @@ def rw_agent(name, model_id, role):
         "mode": "primary",
         "model": model_id,
         "prompt": PROMPT_RW,
-        "permission": {**COMMON, "edit": edit, "bash": bash_rules(RW_ALLOW)},
+        "permission": {**COMMON, "edit": edit, "bash": bash_rules(RW_ALLOW, RW_DENY)},
     }
 
 
