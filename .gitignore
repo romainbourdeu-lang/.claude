@@ -30,3 +30,7 @@ opencode-tools/logs/
 fichiers-interdits.txt
 fichiers-proteges.txt
 acces-bloques.txt
+
+# Jamais de texte extrait du polycopié ni de fichier de build (dépôt public)
+build/
+**/build/

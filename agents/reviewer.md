@@ -4,6 +4,9 @@ description: "Relecture d'UNE tâche ou d'un petit diff : conformité au plan ET
 model: sonnet
 effort: medium
 tools: Read, Glob, Grep, Bash
+skills:
+  - deca-projet
+  - deca-tests
 maxTurns: 15
 ---
 

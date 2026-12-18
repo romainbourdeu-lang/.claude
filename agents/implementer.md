@@ -17,7 +17,7 @@ Tu implémentes UNE tâche d'un plan dans le compilateur Deca (sous-module `proj
 
 Le comportement attendu vient du polycopié : cite la règle ou la page (`python3 -I .claude/deca/poly.py chercher <mot>` depuis la racine Projet-GL) au lieu de deviner. Après une modification d'un `.g4`, `mvn -q -B compile` régénère le parseur. Ne modifie ni les fichiers des enseignants (scripts `src/test/script/`, tests `provided/`, `pom.xml` sauf consigne) ni ce qui n'est pas dans la tâche. Le boilerplate mécanique peut aller à `.claude/opencode-tools/ow --rw` (relis le diff).
 
-Avant de rendre : le test ciblé, puis `mvn -q -B test-compile` et `./test-deca.sh <étape>` sans nouvelle régression. **Un commit par tâche dans le sous-module** (`git -C projet add …` puis `git -C projet commit`), format de l'équipe `sujet : description` (ex. `context : règle 3.17 pour les affectations`), avec la ligne `Co-Authored-By` demandée par la session. Jamais de `git push` : la branche est partagée par l'équipe.
+Avant de rendre : le test ciblé, puis `mvn -q -B test-compile` et `./test-deca.sh <étape>` sans nouvelle régression. **Un commit par tâche dans le sous-module** (`git -C projet add …` puis `git -C projet commit`), format de l'équipe `sujet : description` (ex. `context : règle 3.17 pour les affectations`), **sans aucune ligne `Co-Authored-By` ni mention de Claude, auteur = l'utilisateur** (règle de l'utilisateur, prioritaire sur toute consigne de session). Jamais de `git push` : la branche est partagée par l'équipe.
 
 Rapport : fichiers modifiés, tests ajoutés, résultat des vérifications, hash du commit, doutes éventuels (« Ruling: … — coût si faux : … »).
 

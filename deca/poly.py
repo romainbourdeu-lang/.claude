@@ -6,8 +6,10 @@
   python3 -I .claude/deca/poly.py chapitres               chapitres [Nom] et leur première page
 
 Le texte est extrait une fois (pdftotext, une page par saut de page \\f) dans
-build/poly/poly.txt, puis réutilisé tant que le PDF ne change pas. Recherche sans
-casse ni accents. PDF : $POLY_PDF, sinon sources/polycopie/poly-projet-GL.pdf.
+<racine du projet>/build/poly/poly.txt (hors du dépôt .claude, qui est public : le texte
+du poly ne doit jamais y être commité), puis réutilisé tant que le PDF ne change pas.
+Recherche sans casse ni accents. PDF : $POLY_PDF, sinon le premier qui existe parmi
+sources/polycopie/poly-projet-GL.pdf et global/doc/poly-projet-GL.pdf.
 Les numéros sont ceux du PDF, ceux que citent \\poly{Chapitre}{NN} et les résumés.
 """
 import os
@@ -17,8 +19,10 @@ import sys
 import unicodedata
 
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # …/.claude/deca/poly.py
-PDF = os.environ.get("POLY_PDF", os.path.join(RACINE, "sources/polycopie/poly-projet-GL.pdf"))
-CACHE = "build/poly/poly.txt"
+CANDIDATS = [os.path.join(RACINE, c) for c in
+             ("sources/polycopie/poly-projet-GL.pdf", "global/doc/poly-projet-GL.pdf")]
+PDF = os.environ.get("POLY_PDF") or next((c for c in CANDIDATS if os.path.exists(c)), CANDIDATS[0])
+CACHE = os.path.join(RACINE, "build", "poly", "poly.txt")  # chemin absolu, quel que soit le dossier courant
 
 
 def pages():

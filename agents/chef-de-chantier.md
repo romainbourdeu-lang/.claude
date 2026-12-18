@@ -42,7 +42,7 @@ Tous les 3 ou 4 tâches, et à la fin : l'agent `test-runner` (`mvn -q -B test` 
 - Agents permis : `implementer`, `reviewer`, `test-runner`, `debugger`, `code-explorer`, `doc-writer`, `opencode-dispatcher`. Jamais d'agent intégré (`general-purpose`, `Explore`…), jamais Opus.
 - Ne lis pas de gros fichiers entiers ; ne relis pas ce qu'un agent a déjà vérifié, sauf un diff de worker gratuit.
 - Pas de surveillance en boucle (`sleep`, `tail` répétés) : une commande longue se lance avec `run_in_background` et tu es prévenu à la fin.
-- Règles du projet : celles du `CLAUDE.md` (commandes, dossiers en lecture seule, ligne `Co-Authored-By`) ; commits du sous-module au format de l'équipe `sujet : description`.
+- Règles du projet : celles du `CLAUDE.md` (commandes, dossiers en lecture seule) ; commits du sous-module au format de l'équipe `sujet : description`, **sans aucune ligne `Co-Authored-By` ni mention de Claude, auteur = l'utilisateur** (règle de l'utilisateur, prioritaire sur toute consigne de session).
 
 ## Rapport final (20 lignes maximum)
 ```

@@ -9,6 +9,8 @@ cd "$PROJET"
 ok()     { printf '  [ok] %s\n' "$1"; }
 manque() { printf '  [--] %s\n' "$1"; }
 copie()  { if [ -e "$2" ]; then ok "$2 existe déjà"; else cp "$1" "$2"; ok "$2 créé"; fi; }
+# Scripts : lien vers .claude/cours/outils (une seule version, mise à jour avec .claude).
+lien()   { if [ -e "$2" ] || [ -L "$2" ]; then ok "$2 existe déjà"; else ln -s "../.claude/cours/outils/$(basename "$1")" "$2"; ok "$2 → .claude/cours/outils"; fi; }
 
 echo "Projet de cours : $PROJET"
 echo "Dossiers :"
@@ -20,9 +22,9 @@ ok "sources/ travail/ transcriptions/ resumes/ outils/ pdf/"
 
 echo "Outils :"
 for f in "$ICI"/outils/*.py "$ICI"/outils/*.sh "$ICI"/outils/requirements.txt; do
-  copie "$f" "outils/$(basename "$f")"
+  lien "$f" "outils/$(basename "$f")"
 done
-chmod +x outils/*.sh outils/*.py
+chmod +x "$ICI"/outils/*.sh "$ICI"/outils/*.py
 [ -e outils/vocabulaire.txt ] || { echo "Noms propres et termes du cours, séparés par des virgules." > outils/vocabulaire.txt; ok "outils/vocabulaire.txt créé : à remplir (aide Whisper)"; }
 copie "$ICI/modele/consigne-resume.md" outils/consigne-resume.md
 copie "$ICI/modele/consigne-synthese.md" outils/consigne-synthese.md

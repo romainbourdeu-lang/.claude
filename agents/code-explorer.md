@@ -4,6 +4,8 @@ description: "Explore la structure du projet en lecture seule et produit une car
 model: haiku
 effort: low
 tools: Read, Glob, Grep, Bash
+skills:
+  - deca-projet
 maxTurns: 10
 ---
 
