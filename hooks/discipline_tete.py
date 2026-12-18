@@ -65,7 +65,10 @@ def main():
         etat = {}
 
     # Le texte entre guillemets (sed, grep, consigne de pile) ne lance rien.
-    hors_guillemets = re.sub(r"'[^']*'|\"[^\"]*\"", "''", commande or "")
+    # Le contenu d'un heredoc (<<'EOF' … EOF) non plus.
+    hors_guillemets = re.sub(r"<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n.*?\n\s*\1\s*(?:\n|$)", "\n",
+                             commande or "", flags=re.S)
+    hors_guillemets = re.sub(r"'[^']*'|\"[^\"]*\"", "''", hors_guillemets)
     for cle, motif in (("latex", COMPILE), ("tests", TESTS)):
         if motif.search(hors_guillemets):
             etat[cle] = etat.get(cle, 0) + 1
