@@ -32,9 +32,9 @@ DENY_ALWAYS = [
     "* .env*", "*/.env*", "*id_rsa*", "*id_ed25519*", "*.pem*", "*/.ssh*", "*~/.ssh*",
     "*/.aws*", "*credentials*", "*.netrc*", "*.npmrc*", "*api_key*", "*/.config/*",
 ]
-# En plus pour les agents qui écrivent : tests et compilation de l'écran, formes exactes. Jamais Docker,
-# qui donnerait accès à toute la machine : les tests du serveur sont lancés par le superviseur.
-RW_ALLOW = ["npm --prefix web test", "npm --prefix web run build"]
+# En plus pour les agents qui écrivent : rien. Un worker qui lance les tests exécute le code qu'il vient
+# d'écrire, donc n'importe quelle commande. Le superviseur relit le diff, puis lance tests et compilation.
+RW_ALLOW = []
 # Fichiers que même un agent « rw » ne doit jamais modifier.
 # Jamais modifiés par un worker, plus les motifs de .claude/fichiers-proteges.txt (propres au projet).
 PROTECTED = [".git/*", ".claude/*", "opencode.json", "AGENTS.md", "CLAUDE.md", ".gitignore", ".env*"]
@@ -61,8 +61,8 @@ PROMPT_RW = (
     "Tu es un exécutant piloté par un agent superviseur (Claude). "
     "Fais uniquement la modification demandée, dans le périmètre indiqué, sans refactorer autour. "
     "Respecte le style du fichier voisin (code, commentaires et textes en français). "
-    "Tu ne commites jamais. Seules commandes de vérification permises : « npm --prefix web test » et « npm --prefix web run build » (écran). Les tests du serveur sont lancés par le superviseur. "
-    "Réponse finale : liste des fichiers modifiés et résultat des tests, en 10 lignes maximum. "
+    "Tu ne commites jamais. Tu ne lances ni test ni compilation : le superviseur s'en charge après avoir relu ton travail. "
+    "Réponse finale : liste des fichiers modifiés et doutes éventuels, en 10 lignes maximum. "
     "Si la tâche est ambiguë ou impossible, arrête-toi et explique pourquoi en une ligne."
 )
 

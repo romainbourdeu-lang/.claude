@@ -29,7 +29,7 @@ Autonome et fermée : fichiers exacts, ce qu'il faut produire, critère de réus
 3. Faux ou hors périmètre → `git checkout -- <ces fichiers seulement>` puis un autre essai (`--model`) ou reprise par un agent Claude.
 
 ## Sécurités en place (opencode.json, généré par gen_config.py)
-Pas d'accès hors du dépôt, ni web, ni sous-agents. Commandes : lecture seule, plus `npm --prefix web test` et `npm --prefix web run build` en `rw`. Jamais Docker. Redirections, `;`, `&&`, `xargs`, `find -delete/-exec` refusés. Fichiers protégés en écriture : `.claude/`, `.git/`, `CLAUDE.md`, `AGENTS.md`, `opencode.json`, et la liste d'`outils/claude/fichiers-proteges.txt`. Jamais de commit.
+Pas d'accès hors du dépôt, ni web, ni sous-agents. Commandes : lecture seule, même en `rw` : un worker qui lance les tests exécuterait le code qu'il vient d'écrire. Relire le diff **avant** de lancer tests ou compilation. Jamais Docker. Redirections, `;`, `&&`, `xargs`, `find -delete/-exec` refusés. Fichiers protégés en écriture : `.claude/`, `.git/`, `CLAUDE.md`, `AGENTS.md`, `opencode.json`, et la liste d'`outils/claude/fichiers-proteges.txt`. Jamais de commit.
 **Confidentialité** : modèles gratuits = données possiblement conservées. Jamais de secrets ni de données personnelles dans une consigne ; `ow -f` refuse les fichiers listés dans `.claude/fichiers-interdits.txt` et les secrets courants.
 
 ## Maintenance

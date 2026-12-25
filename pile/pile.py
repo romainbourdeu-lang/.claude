@@ -168,6 +168,12 @@ def ajouter(args):
         t["ecrit"] = t["ecrit"] or t["agent"] in ECRIVAINS
     if t["type"] == "ow" and t["rw"]:
         t["ecrit"] = True
+    if t["type"] == "cmd":
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
+        from garde_interface import decider
+        avis = decider(t["consigne"], pile=True)
+        if avis:
+            sys.exit("[pile] refusé : " + avis[1])
     t["delai"] = t["delai"] or (8 * 3600 if t["type"] == "cmd" else 2 * 3600)
     tid = nouvel_id()
     d = dossier(tid)

@@ -1,5 +1,8 @@
 """Tests du hook : python3 -I .claude/hooks/test_garde_interface.py"""
+import os
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -24,8 +27,31 @@ class Garde(unittest.TestCase):
                       "cd a && rtk git push origin +claude/x", 'git "push" origin main')
         self.verifier("deny", "git push -u origin claude/x", pile=True)
 
-    def test_push_reecrit(self):
-        self.verifier("ask", "git push --force-with-lease origin claude/x")
+    def test_push_reecrit_ou_supprime(self):
+        self.verifier("deny", "git push --force-with-lease origin claude/x", "git push --forc", "git push -uf origin claude/x",
+                      "git push --mirror", "git push --all", "git push --branches origin")
+        self.verifier("ask", "git push origin --delete claude/x", "git push origin :claude/x", "git push -d origin claude/x")
+
+    def test_push_cache(self):
+        self.verifier("deny", "git pu\\\nsh --force", "git \\\n push origin main", "bash -c 'git push -f'",
+                      "/usr/bin/git push origin main", 'sh -c "cd x && git push origin main"', "eval git push -f",
+                      'echo "$(git push -f)"', "x=`git push -f`", "bash <<'EOF'\ngit push -f\nEOF",
+                      "g\\it push -f", "echo a#b; git push -f", "# l'idée\ngit push -f", "(git push -f)",
+                      "if true; then git push -f; fi", "cat <<EOF | sh\ngit push -f\nEOF")
+
+    def test_push_sans_pre_push(self):
+        self.verifier("deny", "git push --no-verify", "git push --no-verif origin claude/x",
+                      "git -c core.hooksPath=/dev/null push", "git -c CORE.HOOKSPATH=/x push origin claude/x",
+                      "env -u CLAUDECODE git push", "CLAUDECODE= git push", "GIT_CONFIG_COUNT=1 git push")
+
+    def test_push_illisible(self):
+        self.verifier("ask", "git push origin 'claude/x")
+        self.verifier("deny", "git push origin 'claude/x", pile=True)
+        self.verifier(None, "echo 'pas fermé")
+
+    def test_texte(self):
+        self.verifier(None, "git commit -F - <<'EOF'\nl'essai : git push --force sur main\nEOF\ngit push",
+                      'gh pr create --body "$(cat <<\'EOF\'\nl\'aide : git push -f\nEOF\n)"')
 
     def test_pcd(self):
         dangers = ["ssh.exe pcd 'cd x && docker compose down -v'", 'ssh pcd "docker compose down --volumes"',
@@ -43,6 +69,29 @@ class Garde(unittest.TestCase):
     def test_ailleurs(self):
         self.verifier(None, "docker compose down -v", "outils/claude/essai.sh exemples")
         self.verifier("ask", "docker compose down -v", sur_pcd=True)
+
+    def test_pre_push(self):
+        """Le vrai hook git, sur un dépôt jetable."""
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {"PATH": os.environ["PATH"], "HOME": tmp, "GIT_CONFIG_GLOBAL": "/dev/null", "CLAUDECODE": "1"}
+
+            def git(*args, **plus):
+                return subprocess.run(["git", "-C", tmp + "/a", "-c", "user.name=x", "-c", "user.email=x@example.com", *args],
+                                      env={**env, **plus}, capture_output=True, text=True).returncode == 0
+            subprocess.run(["git", "init", "-q", "--bare", tmp + "/b"], env=env, check=True)
+            subprocess.run(["git", "init", "-q", "-b", "main", tmp + "/a"], env=env, check=True)
+            os.symlink(Path(__file__).resolve().parent / "git/pre-push", tmp + "/a/.git/hooks/pre-push")
+            self.assertTrue(git("remote", "add", "origin", tmp + "/b"))
+            self.assertTrue(git("commit", "-q", "--allow-empty", "-m", "un"))
+            self.assertFalse(git("push", "origin", "HEAD"))
+            self.assertFalse(git("push", "origin", "HEAD:refs/heads/x", PILE_TRAVAIL="1"))
+            self.assertTrue(git("push", "origin", "HEAD:refs/heads/x"))
+            self.assertTrue(git("commit", "-q", "--allow-empty", "-m", "deux"))
+            self.assertTrue(git("push", "origin", "HEAD:refs/heads/x"))
+            self.assertTrue(git("commit", "-q", "--amend", "--allow-empty", "-m", "trois"))
+            self.assertFalse(git("push", "--force", "origin", "HEAD:refs/heads/x"))
+            self.assertTrue(git("push", "--force", "origin", "HEAD:refs/heads/x", CLAUDECODE=""))
+            self.assertTrue(git("push", "origin", ":x"))
 
 
 if __name__ == "__main__":
