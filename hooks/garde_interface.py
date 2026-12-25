@@ -31,12 +31,26 @@ DANGERS_PCD = [
 ]
 
 
+ECHAPPE = re.compile(r"\\(?:x([0-9a-fA-F]{1,2})|u([0-9a-fA-F]{1,4})|U([0-9a-fA-F]{1,8})|([0-7]{1,3})|c(.)|(.))", re.S)
+
+
+def caractere(m):
+    """Un échappement de $'…'."""
+    if m[1] or m[2] or m[3]:
+        return chr(min(int(m[1] or m[2] or m[3], 16), 0x10FFFF))
+    if m[4]:
+        return chr(int(m[4], 8) & 255)
+    if m[5]:
+        return chr(ord(m[5]) & 31)
+    return {"n": "\n", "t": "\t", "r": "\r", "a": "\a", "b": "\b", "e": "\x1b", "E": "\x1b", "f": "\f", "v": "\v"}.get(m[6], m[6])
+
+
 class Lecteur:
     """Découpe une commande comme le ferait le shell. Résultat dans res : une liste de mots par commande simple,
     substitutions, sous-shells et heredocs compris. ValueError si le texte ne se lit pas."""
 
     def __init__(self, texte):
-        self.t, self.i, self.res = texte, 0, []
+        self.t, self.i, self.res, self.chaines = texte, 0, [], []
 
     def suite(self, texte):
         return self.t.startswith(texte, self.i)
@@ -61,6 +75,33 @@ class Lecteur:
             self.res += lire(re.sub(r"\\([`$\\])", r"\1", self.jusqu_a("`")))
         return "$()"
 
+    def accolade(self, guillemets):
+        """${…} : lu en entier, car « # », « << » ou une espace n'y ont pas leur sens habituel."""
+        self.i += 2
+        mot = "${"
+        while self.i < len(self.t):
+            c = self.t[self.i]
+            if c == "}":
+                self.i += 1
+                return mot + c
+            if self.suite("${"):
+                mot += self.accolade(guillemets)
+            elif self.suite("$(") or c == "`":
+                mot += self.substitution()
+            elif c == '"':
+                self.i += 1
+                mot += self.double('"')
+            elif c == "'" and not guillemets:
+                self.i += 1
+                fin = self.t.index("'", self.i)
+                mot += self.t[self.i:fin]
+                self.i = fin + 1
+            else:
+                pas = 2 if c == "\\" else 1
+                mot += self.t[self.i:self.i + pas]
+                self.i += pas
+        raise ValueError("}")
+
     def double(self, fin):
         """Contenu de guillemets doubles (fin = '"') ou d'un heredoc (fin = None)."""
         mot = ""
@@ -71,6 +112,8 @@ class Lecteur:
                 return mot
             if self.suite("$(") or c == "`":
                 mot += self.substitution()
+            elif self.suite("${"):
+                mot += self.accolade(True)
             elif c == "\\":
                 suivant = self.t[self.i + 1:self.i + 2]
                 mot += "" if suivant == "\n" else suivant if suivant in '"\\$`' else c + suivant
@@ -91,6 +134,8 @@ class Lecteur:
                 if (ligne.lstrip("\t") if tirets else ligne) == fin:
                     break
                 corps.append(ligne)
+            else:
+                raise ValueError(fin)
             corps = "\n".join(corps)
             if lus:
                 self.res += lire(corps)
@@ -100,19 +145,23 @@ class Lecteur:
                 self.res += interieur.res
 
     def commandes(self, fin=None):
-        mots, mot, saute, docs, debut, tube = [], None, False, [], len(self.res), False
+        mots, mot, saute, docs, debut, tube = [], None, "", [], len(self.res), False
 
         def clore(commande=True):
             nonlocal mots, mot, saute
             if mot is not None and not saute:
                 mots.append(mot)
+                if fin and mot == "case":
+                    raise ValueError(mot)  # « motif) » fermerait la substitution à tort
             if mot is not None:
-                saute = False  # le mot qui suit une redirection est un nom de fichier
+                if saute == "<<<":
+                    self.chaines.append(mot)
+                saute = ""  # le mot qui suit une redirection est un nom de fichier
             mot = None
             if commande:
                 if mots:
                     self.res.append(mots)
-                mots, saute = [], False
+                mots, saute = [], ""
 
         while self.i < len(self.t):
             c = self.t[self.i]
@@ -148,8 +197,8 @@ class Lecteur:
                     docs.append((re.sub(r"""['"\\]""", "", m[2]), bool(m[1]), bool(re.search(r"""['"\\]""", m[2]))))
                     self.i = m.end()
                 else:
-                    self.i = re.compile(r"&>>?|<<<|<[>&]?|>[>&|]?").match(self.t, self.i).end()
-                    saute = True
+                    saute = re.compile(r"&>>?|<<<|<[>&]?|>[>&|]?").match(self.t, self.i)[0]
+                    self.i += len(saute)
             elif c in ";&|()":
                 clore()
                 self.i += 1
@@ -161,13 +210,17 @@ class Lecteur:
                 mot = mot or ""
                 if self.suite("$(") or c == "`":
                     mot += self.substitution()
+                elif self.suite("${"):
+                    mot += self.accolade(False)
+                elif self.suite("$["):
+                    raise ValueError("$[")
                 elif c == "'" or self.suite("$'"):
                     self.i += 1 if c == "'" else 2
                     if c == "'":
                         mot += self.t[self.i:self.t.index("'", self.i)]
                         self.i = self.t.index("'", self.i) + 1
                     else:
-                        mot += self.jusqu_a("'")
+                        mot += ECHAPPE.sub(caractere, self.jusqu_a("'"))
                 elif c == '"':
                     self.i += 1
                     mot += self.double('"')
@@ -187,6 +240,9 @@ def lire(texte):
     lecteur = Lecteur(texte)
     lecteur.commandes()
     res = lecteur.res
+    if any(INTERPRETE.fullmatch(os.path.basename(m)) for mots in res for m in mots):
+        for x in lecteur.chaines:
+            res += lire(x)
     for mots in list(res):
         for i, mot in enumerate(mots):
             if INTERPRETE.fullmatch(os.path.basename(mot)):
@@ -199,8 +255,13 @@ def lire(texte):
 
 def contourne(mots):
     """La commande désactive-t-elle le pre-push (variables de la session, core.hooksPath) ?"""
-    return any(re.match(r"(?:CLAUDECODE|PILE_TRAVAIL|GIT_CONFIG\w*)(?:=|$)|(?:--[\w-]+=)?core\.hookspath\b", x, re.I)
-               for x in mots) and "--get" not in mots
+    if any(re.match(r"(?:-\w*u|--un\w*=)?(?:CLAUDECODE|PILE_TRAVAIL|GIT_CONFIG\w*)(?:=|$)", x) for x in mots):
+        return True
+    noms = [os.path.basename(x) for x in mots]
+    if "env" in noms and any(re.fullmatch(r"-|-\w*i\w*|--ig.*", x) for x in mots[noms.index("env") + 1:]):
+        return True
+    lecture = "config" in mots and "--get" in mots and "push" not in mots
+    return not lecture and any(re.match(r"(?:--[\w-]+=)?core\.hookspath\b", x, re.I) for x in mots)
 
 
 def decider_push(mots, pile):
@@ -230,6 +291,7 @@ def decider_push(mots, pile):
 
 def decider(commande, pile=False, sur_pcd=False):
     """(décision, raison), ou None si la commande ne pose pas de problème."""
+    jointe = re.sub(r"\\\r?\n", "", commande)
     try:
         liste = lire(commande)
         pushs = [mots for mots in liste if "push" in mots and any(os.path.basename(x) in ("git", "git.exe") for x in mots)]
@@ -239,10 +301,10 @@ def decider(commande, pile=False, sur_pcd=False):
         if avis:
             return next((a for a in avis if a[0] == "deny"), avis[0])
     except (ValueError, RecursionError):
-        if re.search(r"\bgit\b[^\n]*\bpush\b", commande):
+        if "push" in re.sub(r"[\"'\\]", "", jointe):
             return ("deny" if pile else "ask"), "Commande avec un push que la garde ne sait pas lire : la simplifier."
-    nette = re.sub(r"[\"'\\]", " ", commande.replace("\\\n", ""))
-    if sur_pcd or VERS_PCD.search(commande):
+    nette = re.sub(r"[\"'\\]", " ", jointe)
+    if sur_pcd or VERS_PCD.search(jointe):
         for motif, effet in DANGERS_PCD:
             if motif.search(nette):
                 raison = f"Sur PCD, cette commande {effet} : accord de Romain nécessaire (docs/pcd.md)."

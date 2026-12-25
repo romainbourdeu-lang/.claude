@@ -77,6 +77,17 @@ class Garde(unittest.TestCase):
         self.verifier("ask", *dangers)
         self.verifier("deny", *dangers, pile=True)
 
+    def test_pcd_sur_plusieurs_lignes(self):
+        self.verifier("ask", "ssh.exe -o BatchMode=yes \\\n  pcd 'docker compose down -v'", "ssh pcd 'docker compose \\\n down -v'")
+
+    def test_push_formes_rares(self):
+        self.verifier("deny", "git push origin main --get", "git -c core.hooksPath=/x push --get", "CLAUDECODE= git push --get",
+                      "echo ${x:-<<EOF}\ngit push -f\nEOF", "echo ${x:- #}; git push -f", 'echo "${x:-"a"}"; git push -f',
+                      "bash <<< 'git push -f'", "cat <<< 'git push -f' | sh", "git $'\\x70ush' -f", "git $'pu\\163h' origin main",
+                      "env -uCLAUDECODE git push", "env --unset=CLAUDECODE git push", "env -i git push", "env - PATH=/bin git push")
+        self.verifier("ask", "x=$(case a in a) git push -f;; esac)", "echo $[1<<2]\ngit push", "git pu\\\nsh 'x", "git \\\npush 'x")
+        self.verifier(None, "echo ${x#y} ${#x}; git push", "git commit -m $'a\\nb' && git push", "cat <<< 'git push -f'")
+
     def test_pcd_lecture(self):
         self.verifier(None, "ssh.exe pcd 'docker ps; df -h'", "ssh pcd 'docker compose down'",
                       "ssh pcd 'sudo pcd-claude-admin statut'", "ssh pcd 'sudo pcd-claude-admin off'",
