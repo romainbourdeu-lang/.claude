@@ -37,12 +37,28 @@ class Garde(unittest.TestCase):
                       "/usr/bin/git push origin main", 'sh -c "cd x && git push origin main"', "eval git push -f",
                       'echo "$(git push -f)"', "x=`git push -f`", "bash <<'EOF'\ngit push -f\nEOF",
                       "g\\it push -f", "echo a#b; git push -f", "# l'idée\ngit push -f", "(git push -f)",
-                      "if true; then git push -f; fi", "cat <<EOF | sh\ngit push -f\nEOF")
+                      "if true; then git push -f; fi", "cat <<EOF | sh\ngit push -f\nEOF",
+                      "cat <<EOF |\ngit push -f\nEOF\nsh")
+
+    def test_push_redirige(self):
+        self.verifier("deny", "git push 2>/dev/null origin main", "git push >x --force", "git push &>x -f", "git 2>&1 push -f",
+                      "git push <<<x origin main", "cat <(git push -f)", "git push <(x) origin main")
+        self.verifier(None, "git push -u origin claude/x 2>&1 | tail -3", "git push > main", "git push &>> /tmp/journal")
+
+    def test_push_heredoc(self):
+        self.verifier("deny", "echo '<<EOF'\ngit push -f\nEOF", "# <<EOF\ngit push -f\nEOF", "cat <<EOF\n$(git push -f)\nEOF",
+                      "cat <<EOF\n`git push -f`\nEOF", "cat <<'A' <<B\nx\nA\ny\nB\ngit push -f", "# x \\\ngit push -f",
+                      'echo "$(echo "a"; git push -f)"', "x=$(( 1 + 2 )); git push -f")
+        self.verifier(None, "cat <<'EOF'\n$(git push -f)\nEOF", "cat <<-EOF\n\tgit push -f\n\tEOF\ngit push",
+                      "git commit -m \"$(cat <<'EOF'\nl'idée \"git push -f\"\nEOF\n)\" && git push")
 
     def test_push_sans_pre_push(self):
         self.verifier("deny", "git push --no-verify", "git push --no-verif origin claude/x",
                       "git -c core.hooksPath=/dev/null push", "git -c CORE.HOOKSPATH=/x push origin claude/x",
-                      "env -u CLAUDECODE git push", "CLAUDECODE= git push", "GIT_CONFIG_COUNT=1 git push")
+                      "env -u CLAUDECODE git push", "CLAUDECODE= git push", "GIT_CONFIG_COUNT=1 git push",
+                      "unset CLAUDECODE; git push", "export GIT_CONFIG_GLOBAL=/x && git push",
+                      "git config core.hooksPath /dev/null", "git config set core.hookspath /x")
+        self.verifier(None, "git config --get core.hooksPath", "echo $CLAUDECODE; git push", "unset CLAUDECODE; claude -p x")
 
     def test_push_illisible(self):
         self.verifier("ask", "git push origin 'claude/x")

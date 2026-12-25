@@ -16,11 +16,6 @@ import re
 import socket
 import sys
 
-# Un mot du shell (guillemets compris), un commentaire ou un séparateur de commandes.
-JETON = re.compile(r"""[ \t\r]+|(?P<commentaire>\#[^\n]*)|(?P<separateur>[;&|()<>`\n]+)
-    |(?P<mot>(?:[^\s;&|()<>`'"\\]|\\.|'[^']*'|"(?:[^"\\]|\\.)*")+)""", re.X | re.S)
-MORCEAU = re.compile(r"""'([^']*)'|"((?:[^"\\]|\\.)*)"|\\(.)|([^'"\\]+)""", re.S)
-HEREDOC = re.compile(r"""^([^\n]*?)(?<!<)<<(?!<)-?[ \t]*(['"]?)(\w+)\2([^\n]*)\n(.*?)^[ \t]*\3[ \t]*$""", re.M | re.S)
 INTERPRETE = re.compile(r"(?:ba|z|da|k)?sh|ssh(?:\.exe)?|eval|xargs|su|watch|parallel")
 AVEC_VALEUR = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix")
 VERS_PCD = re.compile(r"\bssh(?:\.exe)?\b[^\n]*?\s(?:\w+@)?pcd(?=[\s'\";]|$)")
@@ -36,45 +31,176 @@ DANGERS_PCD = [
 ]
 
 
-def sans_heredoc(texte):
-    """Retire le contenu des heredocs, sauf s'il est donné à un interpréteur."""
-    def garder(m):
-        ligne = m[1] + " " + m[4]
-        lu = any(INTERPRETE.fullmatch(os.path.basename(x)) for x in re.split(r"[\s|;&()]+", ligne))
-        return ligne + ("\n" + m[5] if lu else "")
-    return HEREDOC.sub(garder, texte)
+class Lecteur:
+    """Découpe une commande comme le ferait le shell. Résultat dans res : une liste de mots par commande simple,
+    substitutions, sous-shells et heredocs compris. ValueError si le texte ne se lit pas."""
+
+    def __init__(self, texte):
+        self.t, self.i, self.res = texte, 0, []
+
+    def suite(self, texte):
+        return self.t.startswith(texte, self.i)
+
+    def jusqu_a(self, fin):
+        """Texte brut jusqu'au caractère de fin, barres obliques inverses comprises."""
+        debut = self.i
+        while self.i < len(self.t):
+            if self.t[self.i] == fin:
+                self.i += 1
+                return self.t[debut:self.i - 1]
+            self.i += 2 if self.t[self.i] == "\\" else 1
+        raise ValueError(fin)
+
+    def substitution(self):
+        """$(…) ou `…` à la position courante : lit les commandes et rend un mot de remplacement."""
+        if self.suite("$("):
+            self.i += 2
+            self.commandes(")")
+        else:
+            self.i += 1
+            self.res += lire(re.sub(r"\\([`$\\])", r"\1", self.jusqu_a("`")))
+        return "$()"
+
+    def double(self, fin):
+        """Contenu de guillemets doubles (fin = '"') ou d'un heredoc (fin = None)."""
+        mot = ""
+        while self.i < len(self.t):
+            c = self.t[self.i]
+            if c == fin:
+                self.i += 1
+                return mot
+            if self.suite("$(") or c == "`":
+                mot += self.substitution()
+            elif c == "\\":
+                suivant = self.t[self.i + 1:self.i + 2]
+                mot += "" if suivant == "\n" else suivant if suivant in '"\\$`' else c + suivant
+                self.i += 2
+            else:
+                mot += c
+                self.i += 1
+        if fin:
+            raise ValueError(fin)
+        return mot
+
+    def heredocs(self, docs, lus):
+        for fin, tirets, brut in docs:
+            corps = []
+            while self.i < len(self.t):
+                ligne, _, _ = self.t[self.i:].partition("\n")
+                self.i += len(ligne) + 1
+                if (ligne.lstrip("\t") if tirets else ligne) == fin:
+                    break
+                corps.append(ligne)
+            corps = "\n".join(corps)
+            if lus:
+                self.res += lire(corps)
+            if not brut:
+                interieur = Lecteur(corps)
+                interieur.double(None)
+                self.res += interieur.res
+
+    def commandes(self, fin=None):
+        mots, mot, saute, docs, debut, tube = [], None, False, [], len(self.res), False
+
+        def clore(commande=True):
+            nonlocal mots, mot, saute
+            if mot is not None and not saute:
+                mots.append(mot)
+            if mot is not None:
+                saute = False  # le mot qui suit une redirection est un nom de fichier
+            mot = None
+            if commande:
+                if mots:
+                    self.res.append(mots)
+                mots, saute = [], False
+
+        while self.i < len(self.t):
+            c = self.t[self.i]
+            if c == fin:
+                self.i += 1
+                clore()
+                return
+            if self.suite("\\\n"):
+                self.i += 2
+            elif c == "\n":
+                clore()
+                self.i += 1
+                if docs:
+                    ligne = [m for x in self.res[debut:] for m in x]
+                    self.heredocs(docs, tube or any(INTERPRETE.fullmatch(os.path.basename(m)) for m in ligne))
+                    docs = []
+                debut = len(self.res)
+            elif c in " \t\r":
+                clore(False)
+                self.i += 1
+            elif c == "#" and mot is None:
+                self.i = (self.t + "\n").index("\n", self.i)
+            elif self.suite("<(") or self.suite(">("):
+                self.i += 2
+                self.commandes(")")
+                mot = (mot or "") + "$()"
+            elif c in "<>" or self.suite("&>"):
+                if mot is not None and mot.isdigit():
+                    mot = None
+                clore(False)
+                m = re.compile(r"""<<(-?)(?!<)[ \t]*((?:'[^']*'|"[^"]*"|\\.|[^\s;&|()<>'"\\])+)""").match(self.t, self.i)
+                if m:
+                    docs.append((re.sub(r"""['"\\]""", "", m[2]), bool(m[1]), bool(re.search(r"""['"\\]""", m[2]))))
+                    self.i = m.end()
+                else:
+                    self.i = re.compile(r"&>>?|<<<|<[>&]?|>[>&|]?").match(self.t, self.i).end()
+                    saute = True
+            elif c in ";&|()":
+                clore()
+                self.i += 1
+                tube = c == "|"
+                if c == "(":
+                    self.commandes(")")
+            else:
+                tube = False
+                mot = mot or ""
+                if self.suite("$(") or c == "`":
+                    mot += self.substitution()
+                elif c == "'" or self.suite("$'"):
+                    self.i += 1 if c == "'" else 2
+                    if c == "'":
+                        mot += self.t[self.i:self.t.index("'", self.i)]
+                        self.i = self.t.index("'", self.i) + 1
+                    else:
+                        mot += self.jusqu_a("'")
+                elif c == '"':
+                    self.i += 1
+                    mot += self.double('"')
+                elif c == "\\":
+                    mot += self.t[self.i + 1:self.i + 2]
+                    self.i += 2
+                else:
+                    mot += c
+                    self.i += 1
+        if fin:
+            raise ValueError(fin)
+        clore()
 
 
-def commandes(texte):
-    """Liste des commandes simples (listes de mots sans guillemets), sous-commandes comprises.
-    ValueError si le texte ne se lit pas comme du shell."""
-    texte = sans_heredoc(texte)
-    res, mots, pos = [], [], 0
-    imbriques = []
-    while pos < len(texte):
-        m = JETON.match(texte, pos)
-        if not m:
-            raise ValueError(texte[pos:pos + 20])
-        pos = m.end()
-        if m["separateur"]:
-            res.append(mots)
-            mots = []
-        elif m["mot"]:
-            mots.append("".join(next((g for g in x if g), "") for x in MORCEAU.findall(m["mot"])))
-            # "$(…)" et "`…`" s'exécutent même entre guillemets doubles.
-            imbriques += [a or b for d in re.findall(r'"((?:[^"\\]|\\.)*)"', m["mot"], re.S)
-                          for a, b in re.findall(r"\$\((.*)\)|`([^`]*)`", d, re.S)]
-    res.append(mots)
+def lire(texte):
+    """Toutes les commandes simples d'un texte, y compris celles données à « bash -c », ssh ou eval."""
+    lecteur = Lecteur(texte)
+    lecteur.commandes()
+    res = lecteur.res
     for mots in list(res):
         for i, mot in enumerate(mots):
             if INTERPRETE.fullmatch(os.path.basename(mot)):
-                imbriques += [x for x in mots[i + 1:] if re.search(r"\s", x)]
-                if mot == "eval":
-                    imbriques.append(" ".join(mots[i + 1:]))
+                for x in [" ".join(mots[i + 1:])] if mot == "eval" else mots[i + 1:]:
+                    if re.search(r"\s", x):
+                        res += lire(x)
                 break
-    for x in imbriques:
-        res += commandes(x)
-    return [c for c in res if c]
+    return res
+
+
+def contourne(mots):
+    """La commande désactive-t-elle le pre-push (variables de la session, core.hooksPath) ?"""
+    return any(re.match(r"(?:CLAUDECODE|PILE_TRAVAIL|GIT_CONFIG\w*)(?:=|$)|(?:--[\w-]+=)?core\.hookspath\b", x, re.I)
+               for x in mots) and "--get" not in mots
 
 
 def decider_push(mots, pile):
@@ -90,8 +216,7 @@ def decider_push(mots, pile):
         if pile:
             return "deny", "Push refusé dans un travail de la pile : la session principale pousse."
         args = mots[k + 1:]
-        if (any("hookspath" in x.lower() or re.match(r"(?:CLAUDECODE|PILE_TRAVAIL|GIT_CONFIG\w*)(?:=|$)", x) for x in mots[:k])
-                or any(x.startswith("--no-veri") for x in args)):
+        if any(x.startswith("--no-veri") for x in args):
             return "deny", "Push qui contourne le hook pre-push : refusé."
         # Git accepte les options abrégées : --forc, --mir, --al…
         if any(re.match(r"--(?:fo(?!l)|mi|pru)|\+", x) or re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", x) for x in args):
@@ -105,21 +230,28 @@ def decider_push(mots, pile):
 
 def decider(commande, pile=False, sur_pcd=False):
     """(décision, raison), ou None si la commande ne pose pas de problème."""
-    commande = re.sub(r"\\\r?\n", "", commande)
     try:
-        avis = [a for a in (decider_push(mots, pile) for mots in commandes(commande)) if a]
+        liste = lire(commande)
+        pushs = [mots for mots in liste if "push" in mots and any(os.path.basename(x) in ("git", "git.exe") for x in mots)]
+        if any(contourne(mots) and (pushs or "config" in mots) for mots in liste):
+            return "deny", "Commande qui désactive le hook pre-push : refusée."
+        avis = [a for a in (decider_push(mots, pile) for mots in liste) if a]
         if avis:
             return next((a for a in avis if a[0] == "deny"), avis[0])
     except (ValueError, RecursionError):
         if re.search(r"\bgit\b[^\n]*\bpush\b", commande):
             return ("deny" if pile else "ask"), "Commande avec un push que la garde ne sait pas lire : la simplifier."
-    nette = re.sub(r"[\"'\\]", " ", commande)
+    nette = re.sub(r"[\"'\\]", " ", commande.replace("\\\n", ""))
     if sur_pcd or VERS_PCD.search(commande):
         for motif, effet in DANGERS_PCD:
             if motif.search(nette):
                 raison = f"Sur PCD, cette commande {effet} : accord de Romain nécessaire (docs/pcd.md)."
                 return ("deny" if pile else "ask"), raison
     return None
+
+
+def est_pcd():
+    return socket.gethostname().split(".")[0].lower() == "pcd"
 
 
 def main():
@@ -130,7 +262,7 @@ def main():
     if entree.get("tool_name") != "Bash":
         return
     commande = (entree.get("tool_input") or {}).get("command", "")
-    res = decider(commande, bool(os.environ.get("PILE_TRAVAIL")), socket.gethostname().split(".")[0].lower() == "pcd")
+    res = decider(commande, bool(os.environ.get("PILE_TRAVAIL")), est_pcd())
     if res:
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",

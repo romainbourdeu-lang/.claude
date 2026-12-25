@@ -170,8 +170,8 @@ def ajouter(args):
         t["ecrit"] = True
     if t["type"] == "cmd":
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
-        from garde_interface import decider
-        avis = decider(t["consigne"], pile=True)
+        from garde_interface import decider, est_pcd
+        avis = decider(t["consigne"], pile=True, sur_pcd=est_pcd())
         if avis:
             sys.exit("[pile] refusé : " + avis[1])
     t["delai"] = t["delai"] or (8 * 3600 if t["type"] == "cmd" else 2 * 3600)
