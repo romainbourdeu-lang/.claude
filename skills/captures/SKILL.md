@@ -1,21 +1,28 @@
 ---
 name: captures
-description: "Vérifier un changement visuel de Conv'IA par des captures d'écran (jsdom n'applique pas le CSS) : base de démonstration, vite, Chromium piloté par playwright-core, deux thèmes, relecture par l'agent verif-visuel. À utiliser après toute modification d'interface."
+description: "Vérifier un changement visuel d'interface-perso par des captures d'écran : application d'essai avec exemples fictifs, Chromium, téléphone 360 px et PC, thèmes clair et sombre, fuseau de Paris. À utiliser après toute modification de l'écran."
+allowed-tools: Bash(outils/claude/essai.sh *), Bash(node .claude/skills/captures/capture.mjs *)
 ---
 
 # Captures d'écran
 
-Méthode complète : `docs/dev-environment.md`, section « Captures d'écran ». Résumé :
+**Avant de toucher au visuel : lire `docs/preferences.md`** (court, il fait foi).
 
-1. **Base de démonstration** : `SEED_OUT=tests/visual/out/demo.db SEED_IMAGES=/mnt/d/ConvIA/images-bench npx vitest run -c vitest.visual.config.ts` (soirée « Ce soir, la bande », portraits, illustration, photo). Pour un nouvel écran, enrichir `tests/visual/seed.visual.ts`.
-2. **Serveur** : `npx vite --port 5199` (détaché ; pas 1420, pour ne pas gêner un `npm run dev`).
-3. **Navigateur** : `playwright-core` + Chromium installés **dans le scratchpad**, hors du projet. Écrire le script dans le scratchpad (il n'est pas versionné) :
-   - ouvrir d'abord `http://localhost:5199/__vide` (même origine) ;
-   - écrire la base dans IndexedDB : base `convia`, magasin `db`, clé `main`, octets de `demo.db` **servis par une route Playwright** (pas en argument : la mémoire déborde) ;
-   - ouvrir l'appli **ensuite** (sinon son premier chargement écrase la base) ;
-   - intercepter `http://127.0.0.1:8089/**` pour répondre en faux LLM.
-4. **Thèmes** : capturer **Néon** (défaut) et **Stellaire** (`theme-neon` / `theme-stellaire` sur `<html>`, ou réglage `theme`). Taille de fenêtre réaliste (1280×800 et 1920×1080).
-5. **Relire** : agent **`verif-visuel`** (liste des captures + ce qui doit être visible) ; ne pas ouvrir toutes les images dans la session principale.
-6. **Livrer** : captures définitives dans `docs/visuel/AAAA-MM-JJ-vX-Y/`.
+1. Application d'essai : `outils/claude/essai.sh lancer`, puis `outils/claude/essai.sh exemples`
+   (compte jetable `essai` et données fictives). Elle prend le port 8000 : arrêter d'abord une installation locale.
+2. Captures, dans le dossier temporaire de la session :
+   `node .claude/skills/captures/capture.mjs <dossier> accueil=#/ taches=#/taches fiche='#/taches?tache=1'`
+   Quatre images par écran : téléphone et PC, sombre et clair. Le script signale aussi les débordements
+   horizontaux et les erreurs de la console.
+3. Relecture : agent `verif-visuel`, avec la liste des images et ce qui doit être visible. Ne pas ouvrir toutes les
+   images dans la session principale : une ou deux suffisent pour juger le style.
+4. Montrer à Romain les images utiles. C'est lui qui valide le visuel.
+5. `outils/claude/essai.sh arreter`.
 
-Rappels du projet : couleurs, polices et formes = variables CSS des thèmes (`src/app/theme.css`, `src/app/themes/*.css`), pas de couleur en dur ; une fenêtre modale dans un cadre biseauté (`clip-path`) passe par `createPortal`.
+## À contrôler
+- Rien ne déborde à 360 px ; la barre du bas ne cache rien.
+- Couleurs de `theme.css` seulement ; une couleur a toujours un sens (voir `docs/preferences.md`).
+- Traits de 1 px, surfaces collées, coins presque droits. Pas de cartes flottantes ni de grands vides.
+- Textes : vocabulaire de `docs/preferences.md`, français simple.
+
+Notifications et empreinte ne marchent qu'en HTTPS ou sur `localhost` : ne pas conclure à un bug ailleurs.

@@ -30,3 +30,6 @@ opencode-tools/logs/
 fichiers-interdits.txt
 fichiers-proteges.txt
 acces-bloques.txt
+
+# Dépendances des skills, recréées par installer.sh
+node_modules/

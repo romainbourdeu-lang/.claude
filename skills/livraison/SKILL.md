@@ -1,30 +1,33 @@
 ---
 name: livraison
-description: "Sortir une nouvelle version de Conv'IA : vérifications finales, numéro de version dans les 4 fichiers, état du projet, installateur Windows construit en tâche de fond, envoi sur GitHub. À utiliser à la fin de l'exécution d'un plan validé."
+description: "Terminer un sujet d'interface-perso : vérifications, README et décisions dans la même pull request, CI verte, message à Romain, fusion après sa validation. À utiliser quand une branche est prête à être proposée ou fusionnée."
 ---
 
-# Livrer une version
+# Livrer un sujet
 
-## Avant
-1. Toutes les tâches du plan sont `complete` dans le journal (skill `journal-de-plan`).
-2. Relecture finale faite par l'agent `architect-reviewer` ; corrections faites (`Final: fixed`) ou reportées (`Final: minor (deferred)`).
-3. Vérifications (agent `test-runner`) : `rtk vitest run`, `rtk tsc -b`, Rust `cd src-tauri/core && rtk cargo test`, compilation Windows `cd src-tauri && cargo xwin check --target x86_64-pc-windows-msvc` (avec `export PATH=$HOME/.cargo/bin:$PATH`).
-4. Banc fait si le comportement du LLM a changé (skill `essai-conversation`), captures si l'interface a changé (skill `captures`).
+Une petite pull request par sujet, sur une branche `claude/<sujet>`, à partir de `main` à jour.
 
-## Version
-- Numéro `0.X.Y` dans **les 4 fichiers** : `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/core/Cargo.toml` (le `Cargo.lock` suit au prochain build).
-- `docs/etat-du-projet.md` : date en tête, « En bref » (version, nb de tests), ligne du tableau « Versions » (date, contenu, documents), points ouverts, défauts mineurs reportés de la version, décisions de l'utilisateur prises pendant la version.
-- Commit `docs(vX.Y): … ; version 0.X.Y`, puis `rtk git push`.
+## Avant d'ouvrir
+1. Tests du serveur et de l'écran, migrations (skill `interface-tests`, agent `test-runner`).
+2. Captures si l'écran a changé (skill `captures`).
+3. Relecture : agent `reviewer`. En plus, agent `relecteur-securite` si le diff touche la connexion, les accès, les
+   mails, les jetons, les fichiers reçus ou `pcd/`.
+4. Dans la **même** pull request : `README.md` (état, ce qui reste), `docs/utilisation.md` si l'usage change, une
+   décision dans `docs/decisions/NNNN-sujet.md` pour un choix important, `docs/preferences.md` après un retour de Romain.
+5. Exemples fictifs de la nouveauté. Aucun secret ni donnée réelle : relire `git diff main...HEAD --stat`, puis le diff.
+6. Après un conflit : `rtk grep -rn '<<<<<<<' .` ne doit rien rendre.
 
-## Installateur
-```bash
-nohup setsid scripts/build-windows.sh > <scratchpad>/build.log 2>&1 < /dev/null &
-```
-- Long (plusieurs dizaines de minutes) : suivre le journal et dire à l'utilisateur où en est le build.
-- Résultat : `dist-installer/ConvIA_<version>_x64-setup.exe` (~680 Mo, non versionné). Vérifier sa taille par rapport à `src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/`.
-- Après un plantage de WSL pendant le build : `git fsck` (des objets vides sont déjà apparus).
+## Ouvrir
+- `git push -u origin claude/<sujet>`, puis `gh pr create` avec un texte court : ce qui change pour Romain, ce qu'il
+  doit essayer, les choix faits sans lui (*), ce qui n'a pas été vérifié.
+- Si elle touche à la connexion, aux accès ou à l'envoi de mails, le dire **en première ligne**.
+- CI : `gh pr checks <n°> --watch` en arrière-plan, une seule fois.
 
-## Annoncer à l'utilisateur
-En français simple : ce qui change pour lui dans l'appli, ce qu'il doit tester en priorité, les choix faits sans lui (`Ruling`), les défauts connus, le chemin de l'installateur.
+## Fusionner
+Seulement ce que Romain a **essayé et validé**, avec une CI verte : `gh pr merge <n°> --merge --delete-branch`.
+Lui rappeler ce qui attend encore sa validation. Installer sur PCD est une étape à part (skill `pcd`).
 
-Ajouter 3 lignes de conso, tirées de `python3 -I .claude/conso/bilan.py --version vX.Y --version <précédente>` : quota de la semaine consommé, part tête / agents / pile, et le plus gros poste s'il est anormal (comparé à la version précédente).
+## Plans et journal
+Un sujet en plusieurs tâches a son plan dans `docs/plans/AAAA-MM-JJ-sujet.md`, avec « (mécanique) » sur les tâches sans
+jugement, et un journal `…-journal.md` à côté, une ligne par événement :
+`Tâche N : faite (<hash>)`, `Choix : … — coût si faux : …`, `Reporté : …`.

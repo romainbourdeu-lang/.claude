@@ -1,7 +1,6 @@
 #!/bin/sh
 # Installe la boîte à outils .claude dans le projet qui la contient.
-#   À lancer depuis n'importe où : <projet>/.claude/installer.sh [--sans-exemples]
-#   --sans-exemples   retire les agents et skills propres à Conv'IA (projet d'origine)
+#   À lancer depuis n'importe où : <projet>/.claude/installer.sh
 # Relançable sans risque : rien d'existant n'est écrasé.
 set -eu
 
@@ -44,12 +43,18 @@ fi
 ok ".claude/.venv prêt"
 
 # 3. Scripts exécutables
-chmod +x lancer.sh installer.sh pile/pile opencode-tools/ow
+chmod +x lancer.sh installer.sh pile/pile opencode-tools/ow hooks/installer_hooks_git.sh hooks/git/pre-push
 
 # 4. Réglages propres au projet (jamais écrasés)
 echo "Réglages du projet :"
+# Version de référence : outils/claude/ du projet s'il en a une, sinon l'exemple.
 for f in fichiers-interdits fichiers-proteges acces-bloques; do
-  if [ -f "$f.txt" ]; then ok "$f.txt existe déjà"
+  ref="$PROJET/outils/claude/$f.txt"
+  if [ -f "$f.txt" ]; then
+    if [ -f "$ref" ] && ! cmp -s "$ref" "$f.txt"; then
+      alerte "$f.txt diffère de outils/claude/$f.txt : compare-les, puis recopie la référence."
+    else ok "$f.txt existe déjà"; fi
+  elif [ -f "$ref" ]; then cp "$ref" "$f.txt"; ok "$f.txt copié depuis outils/claude/"
   else cp "$f.exemple.txt" "$f.txt"; ok "$f.txt créé : à adapter"; fi
 done
 if [ -f "$PROJET/AGENTS.md" ]; then ok "AGENTS.md existe déjà"
@@ -75,17 +80,24 @@ else
   echo "         (colle la clé, Entrée, puis Ctrl+D)"
 fi
 
-# 7. Exemples propres à Conv'IA
-if [ "${1:-}" = "--sans-exemples" ]; then
-  for a in auteur-personnages juge-conversation; do rm -f "agents/$a.md"; done
-  for s in banc captures essai-conversation images-zimage journal-de-plan livraison llm-local personnage prompt-llm; do
-    rm -rf "skills/$s"
-  done
-  ok "agents et skills propres à Conv'IA retirés"
+# 7. Hooks git (rien d'existant n'est remplacé) et captures d'écran
+echo "Hooks git et captures :"
+hooks/installer_hooks_git.sh
+if command -v npm >/dev/null 2>&1; then
+  if [ -d skills/captures/node_modules/playwright-core ]; then ok "captures prêtes"
+  elif (cd skills/captures && npm ci --silent --no-audit --no-fund); then ok "captures prêtes"
+  else alerte "npm ci a échoué dans .claude/skills/captures : les captures ne marcheront pas."; fi
+  ls "$HOME"/.cache/ms-playwright 2>/dev/null | grep -q '^chromium-' \
+    || manque "Chromium absent : npx playwright install chromium (pour les captures)."
+else
+  manque "npm absent : pas de captures d'écran."
 fi
+if docker info >/dev/null 2>&1; then ok "docker"
+else manque "docker absent ou inaccessible : pas de tests du serveur ni d'application d'essai."; fi
 
-# 8. Le dossier .claude ne doit pas être suivi par le dépôt du projet
-if git -C "$PROJET" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
+# 8. Un simple clone de .claude doit être ignoré par le dépôt du projet ; un sous-module, surtout pas
+if ! git config -f "$PROJET/.gitmodules" --get-regexp '\.path$' 2>/dev/null | grep -q ' \.claude$' \
+   && git -C "$PROJET" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
    && ! git -C "$PROJET" check-ignore -q .claude 2>/dev/null; then
   manque "le dépôt du projet ne fait pas ignorer .claude/ : ajoute « .claude/ » à $PROJET/.gitignore."
 fi

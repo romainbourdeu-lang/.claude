@@ -28,6 +28,15 @@
             "command": "python3 -I \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/acces_bloques.py\""
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/garde_interface.py\""
+          }
+        ]
       }
     ]
   },
@@ -44,8 +53,16 @@
       "Skill(gemini-research)",
       "Skill(gemini-summarize)",
       "Skill(opencode-worker)",
-      "Skill(banc)",
-      "Skill(journal-de-plan)"
+      "Bash(outils/claude/essai.sh *)",
+      "Bash(outils/claude/pcd-etat.sh)",
+      "Bash(npm --prefix web test)",
+      "Bash(npm --prefix web run build)",
+      "Bash(node .claude/skills/captures/capture.mjs *)",
+      "Skill(interface-projet)",
+      "Skill(interface-tests)",
+      "Skill(captures)",
+      "Skill(livraison)",
+      "Skill(pcd)"
     ],
     "deny": [
       "Agent(fork)",
