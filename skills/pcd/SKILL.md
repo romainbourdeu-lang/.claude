@@ -8,11 +8,10 @@ allowed-tools: Bash(outils/claude/pcd-etat.sh)
 
 **Lire `docs/pcd.md` avant toute action** : il fait foi pour l'état, les commandes et les conditions.
 
-- État en une fois, lecture seule : `outils/claude/pcd-etat.sh` (ou l'agent `verif-pcd`).
-- Depuis WSL, passer par `ssh.exe pcd '…'` : la clé est dans l'agent de Windows et le `ssh` de Linux ne connaît pas
-  l'hôte. Ajouter `-o BatchMode=yes` pour ne jamais attendre une saisie.
-- « Permission denied » et `ssh-add.exe -l` vide : les clés sont verrouillées. Demander à Romain de les déverrouiller,
-  ne jamais prendre un autre fichier de clé.
+- Une version s'installe **depuis une session qui tourne sur PCD** (compte `claude`) : `sudo pcd-maj <commit complet>`.
+  Une session ailleurs n'installe rien.
+- Sur PCD, le compte `claude` n'a comme administrateur que `pcd-maj` et `pcd-lire` (`etat`, `journal`).
+- État, lecture seule : `outils/claude/pcd-etat.sh` (ou l'agent `verif-pcd`).
 - Pas de développement, d'agents ni de tests là-bas : machine modeste, qui sert tous les jours.
 
 ## Jamais sans l'accord de Romain, donné pour cette fois
@@ -22,10 +21,10 @@ machine, installer un paquet. Le hook `garde_interface.py` demande confirmation,
 les commandes écrites en clair : la règle vaut aussi pour le reste.
 
 ## Installer une version
-1. Romain est d'accord **pour cette version**. Le commit est sur `main`, CI verte.
-2. Migrations : les essayer d'abord ici sur une base créée avec l'ancienne version
+1. Romain est d'accord **pour cette version**. Le commit est sur `main` (ou une branche à essayer), CI verte.
+2. Migrations : les essayer d'abord hors de PCD sur une base créée avec l'ancienne version
    (`git worktree add <dossier> <ancien commit>`, `ESSAI_DEPOT=<dossier> outils/claude/essai.sh lancer`, `exemples`,
    puis `lancer` sans `ESSAI_DEPOT`).
-3. Suivre « Installer une version » de `docs/pcd.md`, en notant le commit de départ pour pouvoir revenir.
-4. Vérifier avec `outils/claude/pcd-etat.sh`, puis mettre à jour la version notée dans `README.md` et `docs/pcd.md`.
-5. Rappeler à Romain de couper les droits d'administrateur s'ils ont été rendus.
+3. Sur PCD : `sudo pcd-maj <commit complet>`. En cas d'échec il revient seul à la version d'avant.
+4. Vérifier avec `sudo pcd-lire etat`.
+5. Si `compose.yaml`, `pcd/acces/` ou `pcd/etat/` ont changé, c'est à Romain (`docs/pcd.md`).
