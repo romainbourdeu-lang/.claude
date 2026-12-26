@@ -78,8 +78,14 @@ def git_modifies():
     return etat
 
 
+def option_archived():
+    """« --archived » (session rangée d'office) n'existe pas dans toutes les versions d'opencode."""
+    aide = subprocess.run(["opencode", "run", "--help"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    return ["--archived"] if "--archived" in aide.stdout + aide.stderr else []
+
+
 def essai(agent, consigne, fichiers, delai):
-    cmd = ["opencode", "run", "--agent", agent, "--format", "json", "--archived", "--title", "ow"]
+    cmd = ["opencode", "run", "--agent", agent, "--format", "json", *option_archived(), "--title", "ow"]
     for f in fichiers:
         cmd += ["--file", f]
     cmd.append(consigne)
