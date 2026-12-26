@@ -1,0 +1,11 @@
+# La pile (`.claude/pile/pile`)
+- `ajouter --agent NOM "consigne"` : agent du projet lancé en fond par `claude -p` (modèle et effort du fichier de l'agent ; Opus refusé). `--ow [--rw] [--role rapide]` : worker gratuit. `--cmd "commande"` : shell.
+- Écriture dans le dépôt sérialisée d'office (`--rw`, implementer, debugger, doc-writer, generaliste, chef-de-chantier ; `--ecrit` pour forcer). `--apres p003,p004` : dépendances (si l'une échoue, le travail n'est pas lancé). `--delai S` : 2 h par défaut, 8 h pour `--cmd`. Un travail de la pile ne pousse jamais (refusé par le hook).
+- Puis **un seul** `pile attendre [IDs]` avec `run_in_background: true` : réveil à la fin, un rapport de 40 lignes au plus par travail (agent : son rapport final ; `--cmd` : 30 dernières lignes).
+- `pile etat` (avec le coût de chaque travail et le total), `pile rapport ID [--complet]`, `pile annuler ID`. Dossiers : `.claude/pile/travaux/<id>/` ; coûts dans `.claude/pile/conso.jsonl`.
+- `pile pause` / `pile reprendre` ; `pile pause --quota N` : plus rien ne démarre dès que le quota de la semaine atteint N % (relevé de la barre d'état) ; `--quota off` retire le seuil. Ne jamais écrire de script de surveillance à la place.
+- Quota atteint : l'agent passe en état `quota`, attend l'heure de reprise (+ 2 min) et repart dans la même conversation (`--resume`), 6 fois au plus.
+- Un agent lancé par la pile ne peut pas poser de question : la consigne doit être complète (fichiers, critères, ce qu'il faut rendre).
+- Dans une consigne, désigner les données protégées (`acces-bloques.txt`) sans écrire leur chemin, par exemple « la base de l'utilisateur (voir CLAUDE.md) » : un chemin écrit en clair fait demander une confirmation.
+- Chef de chantier : **4 tâches au plus** par plage. Captures, PCD et fusion restent à la session principale.
+- Exemple : `pile ajouter --agent chef-de-chantier "Plan docs/plans/…md, tâches 1 à 4"` (affiche p012), puis `pile ajouter --cmd --apres p012 "outils/claude/essai.sh tests"`, puis `pile attendre` en arrière-plan.

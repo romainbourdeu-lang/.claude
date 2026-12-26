@@ -1,64 +1,36 @@
 ---
 name: routage
-description: "Table détaillée « quelle tâche → quel outil ou agent » pour économiser les tokens dans le projet (Gemini, workers OpenCode gratuits, agents Haiku/Sonnet). À charger avant de lancer un agent ou une série de délégations, et quand un skill demande un sous-agent."
+description: "Quoi confier à Gemini, à OpenCode, à Haiku ou à Sonnet pour économiser les tokens. À charger avant de déléguer."
 ---
 
-# Routage des tâches (économie de tokens)
+# Routage des tâches
 
-Principe : la session principale (Opus) **décide, conçoit et vérifie**. Tout le reste part vers l'outil le moins cher qui sait le faire. Coût croissant :
+Commande courte : la lancer directement (un agent coûte environ 15 000 tokens au démarrage). Sinon, le premier qui sait faire :
 
-1. **Commande directe** dans la session principale : 1 commande dont la sortie est courte (`rtk git status`, `rtk grep` ciblé, lire 50 lignes). Ne pas lancer d'agent pour ça : un agent coûte ~15k tokens de démarrage.
-2. **Scripts gratuits ou quasi** (appel Bash direct ou via un agent Haiku) :
-   - recherche web : `gemini-research` ;
-   - gros fichiers à résumer : `gemini-summarize` ;
-   - lecture / petite modification mécanique : `opencode-worker` (`ow`).
-3. **Agents Haiku, effort low** : enchaîner plusieurs appels, filtrer, vérifier.
-4. **Agents Sonnet, effort medium** : ce qui demande du jugement.
-5. **Session principale (Opus)** : conception, décisions, arbitrages, dialogue avec l'utilisateur.
-
-## Table
-| Tâche | Où | Modèle |
+| À qui | Quoi | Comment |
 |---|---|---|
-| 1 recherche web rapide | `web_research.py` en Bash direct | Gemini (clé API) |
-| Recherche web en plusieurs angles | agent `web-researcher` | Haiku low |
-| Trouver où est X dans le code (≤ 2 commandes) | `rtk grep` direct | — |
-| Explorer une zone du code, carte des fichiers | agent `code-explorer`, ou `ow --role rapide` | Haiku low / gratuit |
-| Résumer journaux, longues docs (`docs/conception.md`) | agent `summarizer` ou `gemini_summarize.py` direct | Gemini flash-lite / gratuit |
-| Boilerplate, test simple, renommage mécanique | agent `opencode-dispatcher` (ou `ow --rw` + relecture du diff) | gratuit + Haiku |
-| Lancer tests / typage et lire les échecs | agent `test-runner` | Haiku low |
-| Suite de tests complète, construction d'image | pile `--cmd` (skill `interface-tests`) | — |
-| README, journal, doc mécanique | agent `doc-writer` | Haiku low |
-| Exécuter une plage de tâches d'un plan validé | agent `chef-de-chantier` (ou via la pile) | Sonnet medium |
-| Une seule tâche isolée (TDD + commit) | agent `implementer` | Sonnet medium |
-| Travaux longs ou parallèles, agents de fond | `.claude/pile/pile ajouter …` puis un `pile attendre` en arrière-plan | selon le travail |
-| Relecture d'une tâche | agent `reviewer` (une seule passe) | Sonnet medium |
-| Connexion, accès, mails, jetons, fichiers reçus, `pcd/` | agent `relecteur-securite`, en plus de `reviewer` | Sonnet high |
-| Bug difficile | agent `debugger` | Sonnet medium |
-| Esquisse de plan | agent `planificateur` | Sonnet medium |
-| Relecture finale d'un gros sujet | agent `architect-reviewer` | Sonnet high |
-| Tâche à étapes sans agent dédié | agent `generaliste` | Sonnet medium |
-| État de PCD | agent `verif-pcd`, ou `outils/claude/pcd-etat.sh` direct | Haiku low |
-| Relire des captures d'écran | agent `verif-visuel` (skill `captures`) | Haiku low |
-| Conception, spec, arbitrage, décision | session principale | Opus |
+| **Gemini** (clé API) | Résumer ou interroger un long fichier ou journal ; recherche web | `gemini_summarize.py`, `web_research.py` (skills `gemini-…`) |
+| **OpenCode** (gratuit) | Chercher ou lister dans le code, renommer, texte répétitif, test simple sur un modèle existant | `ow`, `ow --rw` (skill `opencode-worker`) ; relire le diff |
+| **Haiku**, effort low | Plusieurs étapes simples : tests et lecture des échecs, captures, état de PCD, documentation mécanique | `code-explorer`, `test-runner`, `verif-visuel`, `verif-pcd`, `doc-writer` |
+| **Sonnet** | Code, bug difficile, relecture, sécurité | `implementer`, `debugger`, `reviewer`, `relecteur-securite` |
 
-## La pile (`.claude/pile/pile`)
-- `ajouter --agent NOM "consigne"` : agent du projet lancé en fond par `claude -p` (modèle et effort du fichier de l'agent ; Opus refusé). `--ow [--rw] [--role rapide]` : worker gratuit. `--cmd "commande"` : shell.
-- Écriture dans le dépôt sérialisée d'office (`--rw`, implementer, debugger, doc-writer, generaliste, chef-de-chantier ; `--ecrit` pour forcer). `--apres p003,p004` : dépendances (si l'une échoue, le travail n'est pas lancé). `--delai S` : 2 h par défaut, 8 h pour `--cmd`. Un travail de la pile ne pousse jamais (refusé par le hook).
-- Puis **un seul** `pile attendre [IDs]` avec `run_in_background: true` : réveil à la fin, un rapport de 40 lignes au plus par travail (agent : son rapport final ; `--cmd` : 30 dernières lignes).
-- `pile etat` (avec le coût de chaque travail et le total), `pile rapport ID [--complet]`, `pile annuler ID`. Dossiers : `.claude/pile/travaux/<id>/` ; coûts dans `.claude/pile/conso.jsonl`.
-- `pile pause` / `pile reprendre` ; `pile pause --quota N` : plus rien ne démarre dès que le quota de la semaine atteint N % (relevé de la barre d'état) ; `--quota off` retire le seuil. Ne jamais écrire de script de surveillance à la place.
-- Quota atteint : l'agent passe en état `quota`, attend l'heure de reprise (+ 2 min) et repart dans la même conversation (`--resume`), 6 fois au plus.
-- Un agent lancé par la pile ne peut pas poser de question : la consigne doit être complète (fichiers, critères, ce qu'il faut rendre).
-- Dans une consigne, désigner les données protégées (`acces-bloques.txt`) sans écrire leur chemin, par exemple « la base de l'utilisateur (voir CLAUDE.md) » : un chemin écrit en clair fait demander une confirmation.
-- Chef de chantier : **4 tâches au plus** par plage. Captures, PCD et fusion restent à la session principale.
-- Exemple : `pile ajouter --agent chef-de-chantier "Plan docs/plans/…md, tâches 1 à 4"` (affiche p012), puis `pile ajouter --cmd --apres p012 "outils/claude/essai.sh tests"`, puis `pile attendre` en arrière-plan.
+- La session principale conçoit, décide et vérifie. Jamais de sous-agent Opus sans l'accord de Romain.
+- Connexion, accès, mails, jetons, fichiers reçus, `pcd/` : `relecteur-securite` en plus de `reviewer`, et jamais OpenCode.
+- Petit sujet : ni plan ni chef. Une seule passe de relecture. Pas deux agents qui écrivent les mêmes fichiers.
+- Rapports courts. Ne pas refaire ce qu'un agent a vérifié, sauf le diff d'un worker gratuit.
+- **Gemini et OpenCode : code et données fictives seulement.** Jamais de mail, document, jeton ni `.env`.
 
-## Règles
-- **La tête n'exécute pas, ne surveille pas, ne tient pas de registre** : elle pose des travaux (chef-de-chantier, pile), attend une fois, lit des rapports courts, décide.
-- **Toujours** un `subagent_type` du projet. `Explore`, `Plan`, `general-purpose`, `claude`, `fork` et `code-simplifier` sont bloqués (ils tournent sur Opus) : utiliser `code-explorer`, `planificateur`, `generaliste`. Jamais `model: opus`, jamais d’`effort` supérieur à celui de l’agent.
-- Un petit sujet n'a besoin ni de plan ni de chef : le faire directement, ou avec un seul `implementer`, puis `reviewer`.
-- Paralléliser les agents en lecture seule ; jamais deux agents qui écrivent les mêmes fichiers (un seul `ow --rw` à la fois, verrou intégré).
-- Demander à chaque agent un rapport court et chiffré ; ne pas relire derrière lui ce qu'il a déjà vérifié, sauf diff d'un worker gratuit.
-- Gros contenus (journaux, `docs/conception.md`) : jamais lus en entier dans la session principale.
-- `agy` (Antigravity) : **ne pas utiliser** (quota trop faible). WebSearch/WebFetch : seulement si le script Gemini échoue.
-- Confidentialité : Gemini et OpenCode ne reçoivent que du code et des données fictives. Jamais de mail, de document, de jeton ni de `.env` (`.claude/fichiers-interdits.txt`).
+## Dans un projet claude.ai (cloud)
+Le sous-module n'est pas chargé : ni skills, ni agents, ni hooks. Au besoin : `git submodule update --init .claude`, puis lire
+seulement le fichier utile. Pour un agent, lancer un sous-agent `haiku` ou `sonnet` avec la consigne de `agents/<nom>.md`,
+un seul à la fois. Pas de pile ni de chef de chantier.
+- Gemini : résumés seulement (la recherche passe par DuckDuckGo, bloqué : utiliser WebSearch). Il faut la clé, posée par
+  Romain dans les réglages de l'environnement, et `pip install google-genai`. Clé posée en secret réseau : lancer avec
+  `GEMINI_API_KEY=factice`.
+- OpenCode : seulement si `opencode.ai` et `models.dev` sont autorisés. `npm i -g opencode-ai`, puis
+  `python3 -I .claude/opencode-tools/gen_config.py`. Sinon, Haiku.
+
+## Sur les PC de Romain seulement
+- Travaux longs ou parallèles : la pile (lire `pile.md`, à côté).
+- Gros sujet : plan validé, puis `chef-de-chantier` (4 tâches au plus), `architect-reviewer` à la fin.
+- `agy` : ne pas utiliser. `Explore`, `Plan`, `general-purpose`, `claude`, `fork` sont bloqués.
