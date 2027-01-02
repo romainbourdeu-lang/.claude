@@ -70,10 +70,16 @@ def date(ts):
 def periode_version(v):
     log = subprocess.run(["git", "log", "--format=%aI %s", f"--grep=({v})", "--fixed-strings"],
                          cwd=RACINE, capture_output=True, text=True).stdout.split("\n")
-    dates = sorted(datetime.fromisoformat(l.split(" ")[0]).astimezone().replace(tzinfo=None) for l in log if l.strip())
-    if not dates:
+    commits = sorted((datetime.fromisoformat(l.split(" ")[0]).astimezone().replace(tzinfo=None), l.split(" ", 1)[1])
+                     for l in log if l.strip())
+    if not commits:
         sys.exit(f"Aucun commit « ({v}) ».")
-    return dates[0], dates[-1]
+    # Une retouche de documentation arrivée plus de 24 h après la fin de la version
+    # (commit « docs(…) » tardif) n'allonge pas sa période.
+    while len(commits) > 1 and commits[-1][1].startswith("docs(") \
+            and (commits[-1][0] - commits[-2][0]).total_seconds() > 24 * 3600:
+        commits.pop()
+    return commits[0][0], commits[-1][0]
 
 
 def titre_session(f):

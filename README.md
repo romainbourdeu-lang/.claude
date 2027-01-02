@@ -21,7 +21,7 @@ Né du projet Conv'IA (appli de conversation avec des personnages joués par un 
 | `opencode-tools/` | `ow` : confie une tâche à un worker OpenCode gratuit, avec une cascade de modèles. `gen_config.py` génère `opencode.json` avec des permissions strictes. |
 | `gemini-tools/` | Recherche web sourcée et résumé de gros fichiers, avec une clé API Gemini. |
 | `conso/` | Barre d'état (quota 5 h et semaine, contexte, pile) et bilan de consommation par version. |
-| `hooks/` | Reprise automatique de la session quand le quota revient (sessions lancées dans tmux) ; protection des données personnelles (`acces_bloques.py`). |
+| `hooks/` | Reprise automatique de la session quand le quota revient (sessions lancées dans tmux) ; protection des données personnelles (`acces_bloques.py`) ; lectures ciblées dans la session principale (`lecture_ciblee.py` : pas plus de 200 lignes de code d'un coup). |
 | `audit/` | Audit d'une session : qui a consommé quoi. |
 | `modeles/` | Modèles de `CLAUDE.md` et `AGENTS.md` pour un nouveau projet. |
 

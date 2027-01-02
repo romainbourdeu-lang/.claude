@@ -56,6 +56,8 @@ Principe : la session principale (Opus) **décide, conçoit et vérifie**. Tout 
 
 ## Règles
 - **La tête n'exécute pas, ne surveille pas, ne tient pas de registre** : elle pose des travaux (chef-de-chantier, pile), attend une fois, lit des rapports courts, décide.
+- **La tête ne lit pas de gros fichiers** : pour concevoir, une carte de `code-explorer` (questions précises), puis des passages ciblés de 200 lignes au plus (hook `lecture_ciblee.py`). Chaque fichier lu en entier reste dans son contexte, qui se compacte plus vite et oublie ce qu'il a lu.
+- **La tête décide, les agents produisent** : prototypes, maquettes, scripts d'images, captures → `generaliste` ; relecture des captures et images → `verif-visuel`.
 - **Toujours** un `subagent_type` du projet. `Explore`, `Plan`, `general-purpose`, `claude`, `fork` et `code-simplifier` sont bloqués (ils tournent sur Opus) : utiliser `code-explorer`, `planificateur`, `generaliste`. Jamais `model: opus`, jamais d’`effort` supérieur à celui de l’agent.
 - **Superpowers** (`subagent-driven-development`, `requesting-code-review`, `dispatching-parallel-agents`) : l'« implementer » = agent `implementer` ; les deux relecteurs par tâche (spec + qualité) = **un seul** agent `reviewer` ; le relecteur final = `architect-reviewer`. Les tâches purement mécaniques d'un plan peuvent aller à `opencode-dispatcher`.
 - Paralléliser les agents en lecture seule ; jamais deux agents qui écrivent les mêmes fichiers (un seul `ow --rw` à la fois, verrou intégré).
